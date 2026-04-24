@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="en" data-report-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Evaluation on Databricks with MLflow 3.0+: A Comprehensive Guide</title>
+  <style>
+    html[data-report-theme="light"] {
+  --color-bg: #faf9f5;
+  --color-panel: #faf9f5;
+  --color-card: #faf9f5;
+  --color-text: #0d0d0d;
+  --color-muted: #676767;
+  --color-muted-2: #8e8e8e;
+  --color-border: #dcd8cf;
+  --color-border-strong: #d1d1d1;
+  --color-accent: #e7e6dc;
+  --color-accent-strong: #dcdacb;
+  --color-accent-soft: rgba(231, 230, 220, 0.5);
+  --color-success: #0e8a6c;
+  --color-warning: #b47209;
+  --color-error: #dc2626;
+  --color-info: #0055d4;
+  --color-db-accent: #FF3621;
+  --font-sans: "Space Grotesk", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+    html[data-report-theme="dark"] {
+  --color-bg: #1f272d;
+  --color-panel: #1f272d;
+  --color-card: #283035;
+  --color-text: #e8ecf0;
+  --color-muted: #92a4b3;
+  --color-muted-2: #5f7281;
+  --color-border: #37444f;
+  --color-border-strong: #495b69;
+  --color-accent: #34414b;
+  --color-accent-strong: #495b69;
+  --color-accent-soft: rgba(52, 65, 75, 0.5);
+  --color-success: #3ba65e;
+  --color-warning: #de7921;
+  --color-error: #e65b77;
+  --color-info: #4299e0;
+  --color-db-accent: #FF3621;
+  --font-sans: "Space Grotesk", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+    * { box-sizing: border-box; }
+    html {
+      color-scheme: light;
+    }
+    html[data-report-theme="dark"] {
+      color-scheme: dark;
+    }
+    body {
+      margin: 0;
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.7;
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+    .report-export-main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+    }
+    .report-export-main--slides {
+      max-width: none;
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+    }
+    .report-export-article {
+      background: var(--color-panel);
+      border: 1px solid var(--color-border);
+      border-radius: 18px;
+      padding: 40px 48px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+    }
+    .report-export-article--slides {
+      display: flex;
+      min-height: 100vh;
+      flex-direction: column;
+      border: 0;
+      border-radius: 0;
+      padding: 0;
+      box-shadow: none;
+      background: var(--color-bg);
+    }
+    .report-export-theme-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin: 0 auto 16px;
+      max-width: 960px;
+      padding: 20px 24px 0;
+    }
+    .report-export-theme-toggle {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--color-border);
+      border-radius: 999px;
+      background: var(--color-panel);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+    }
+    .report-export-theme-toggle__button {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--color-muted);
+      padding: 8px 14px;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
+    }
+    .report-export-theme-toggle__button:hover {
+      color: var(--color-text);
+      background: var(--color-accent-soft);
+    }
+    .report-export-theme-toggle__button[data-active="true"] {
+      background: var(--color-accent);
+      color: var(--color-text);
+    }
+    .report-export-theme-toggle__button:active {
+      transform: translateY(1px);
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin: 1.4em 0 0.25em;
+      line-height: 1.25;
+    }
+    h1 { font-size: 1.875rem; font-weight: 600; }
+    h2 { font-size: 1.5rem; font-weight: 600; }
+    h3 { font-size: 1.25rem; font-weight: 600; }
+    p { margin: 0 0 0.35em; }
+    ul, ol { margin: 0.5em 0; padding-left: 1.25em; }
+    li { margin: 0.35em 0; }
+    li::marker { color: var(--color-text); }
+    a {
+      color: var(--color-info);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    blockquote {
+      margin: 0.5em 0;
+      padding: 3px 0 3px 14px;
+      border-left: 3px solid var(--color-border-strong);
+      color: var(--color-text);
+    }
+    code {
+      background: var(--color-accent);
+      border-radius: 4px;
+      padding: 0.2em 0.4em;
+      font-size: 0.85em;
+    }
+    pre {
+      overflow-x: auto;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin: 0.5em 0;
+    }
+    pre code {
+      background: transparent;
+      padding: 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.25em 0;
+    }
+    th, td {
+      border: 1px solid var(--color-border);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--color-accent-soft);
+    }
+    img {
+      max-width: 100%;
+      height: auto;
+    }
+    iframe {
+      max-width: 100%;
+    }
+    .report-export-slide-frame {
+      width: 100%;
+      min-height: 420px;
+      aspect-ratio: 16 / 9;
+      background: var(--color-panel);
+      overflow: hidden;
+    }
+    .report-export-slide-frame__iframe,
+    .report-export-slide-frame__image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: var(--color-panel);
+    }
+    .report-export-slide-frame__image {
+      object-fit: contain;
+    }
+    .report-slides-export {
+      margin: 24px 0;
+    }
+    .report-slides-export--full-window {
+      display: flex;
+      min-height: 100vh;
+      margin: 0;
+      flex-direction: column;
+    }
+    .report-slides-export__toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border: 1px solid var(--color-border);
+      border-radius: 14px;
+      background: var(--color-accent-soft);
+    }
+    .report-slides-export__status {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      text-align: center;
+    }
+    .report-slides-export__counter {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--color-text);
+    }
+    .report-slides-export__hint {
+      font-size: 0.78rem;
+      color: var(--color-muted);
+    }
+    .report-slides-export__nav {
+      appearance: none;
+      border: 1px solid var(--color-border);
+      border-radius: 999px;
+      background: var(--color-panel);
+      color: var(--color-text);
+      width: 42px;
+      height: 42px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: transform 120ms ease, background 120ms ease, box-shadow 120ms ease;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+    .report-slides-export__nav:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: var(--color-text);
+      color: var(--color-panel);
+    }
+    .report-slides-export__nav:disabled {
+      cursor: default;
+      opacity: 0.42;
+      box-shadow: none;
+    }
+    .report-slides-export__viewport {
+      position: relative;
+    }
+    .report-slides-export--full-window .report-slides-export__toolbar {
+      margin-bottom: 0;
+      border-top: 0;
+      border-right: 0;
+      border-left: 0;
+      border-radius: 0;
+      padding: 16px 24px;
+    }
+    .report-slides-export--full-window .report-slides-export__viewport {
+      display: flex;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+    }
+    .report-slides-export__slide {
+      display: none;
+      margin: 0;
+      width: 100%;
+      padding: 28px 32px 84px;
+      background: var(--color-panel);
+      overflow: auto;
+    }
+    .report-slides-export__slide.is-active {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .report-slides-export--full-window .report-slides-export__slide.is-active {
+      flex: 1;
+      min-height: 0;
+    }
+    .report-slides-export__slide > * {
+      max-width: 100%;
+    }
+    .report-slides-export__slide > *:last-child {
+      margin-bottom: 0;
+    }
+    .report-slides-export__slide iframe {
+      min-height: 420px;
+    }
+    .report-slides-export--full-window .report-export-slide-frame {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      height: 100%;
+      aspect-ratio: auto;
+    }
+    .report-slides-export--full-window .report-slides-export__slide iframe {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      flex: 1;
+      border: 0;
+      border-radius: 0;
+    }
+    .report-slides-export__slide > *:first-child {
+      margin-top: 0;
+    }
+    .report-slides-export--full-window .report-slides-export__slide > *:first-child {
+      margin-top: 0;
+    }
+    @media print {
+      .report-export-theme-bar {
+        display: none !important;
+      }
+      body {
+        background: var(--color-bg);
+      }
+      .report-export-main {
+        max-width: none;
+        padding: 0;
+      }
+      .report-export-article {
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 0;
+      }
+      .report-slides-export__toolbar {
+        display: none !important;
+      }
+      .report-slides-export__slide {
+        display: block !important;
+      }
+      .report-slides-export__slide {
+        break-after: page;
+      }
+      .report-slides-export__slide:last-child {
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  
+  <div class="report-export-theme-bar">
+    <div class="report-export-theme-toggle" role="group" aria-label="Document theme">
+      <button type="button" class="report-export-theme-toggle__button" data-report-theme-toggle="light" aria-pressed="false">Light</button>
+      <button type="button" class="report-export-theme-toggle__button" data-report-theme-toggle="dark" aria-pressed="false">Dark</button>
+    </div>
+  </div>
+  <main class="report-export-main">
+    <article class="report-export-article">
+<h2><span style="white-space: pre-wrap;">TL;DR</span></h2><p><span style="white-space: pre-wrap;">MLflow 3 for GenAI unifies tracing, evaluation, monitoring, and human feedback into a single iterative loop — from your first prototype to production at scale. The core cycle is straightforward: </span><b><strong style="white-space: pre-wrap;">instrument your app → capture traces → evaluate with scorers → collect human feedback → build evaluation datasets → improve your app → repeat.</strong></b><span style="white-space: pre-wrap;"> This guide walks through every component of that loop, with code examples, architectural context, and practical advice for optimizing both quality and cost.</span></p><h2><span style="white-space: pre-wrap;">Overview &amp; Architecture</span></h2><p><span style="white-space: pre-wrap;">Traditional ML models accept structured inputs and produce predictable outputs. GenAI agents are different: free-form text I/O, non-deterministic behavior, multi-step reasoning, and dynamic tool calls make evaluation fundamentally harder. MLflow 3 was built from the ground up to address this challenge.</span></p><p><span style="white-space: pre-wrap;">The platform rests on five interconnected pillars that form a continuous improvement cycle:</span></p><p></p><figure data-report-export-visualization="true" style="margin:24px 0;"><iframe title="MLflow 3 for GenAI — Core Architecture" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;style&gt;html,body{height:auto!important;min-height:auto!important}&lt;/style&gt;&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: https://*.tile.openstreetmap.org; font-src data:; connect-src 'none'; object-src 'none';&quot;&gt;&lt;style&gt;*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f8f9fb;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:24px}.container{max-width:900px;width:100%}.cycle{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-bottom:24px}.pillar{background:#fff;border-radius:12px;padding:20px 16px;width:160px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08);border-top:4px solid #1b73e8;position:relative}.pillar.active{border-top-color:#0d47a1;background:linear-gradient(135deg,#e8f0fe,#fff)}.pillar h3{font-size:14px;color:#1b73e8;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}.pillar p{font-size:12px;color:#555;line-height:1.4}.arrow{display:flex;align-items:center;justify-content:center;font-size:24px;color:#1b73e8;width:30px}.flow-desc{background:#fff;border-radius:12px;padding:20px 24px;box-shadow:0 2px 8px rgba(0,0,0,.08);text-align:center}.flow-desc p{font-size:13px;color:#444;line-height:1.6}.flow-desc .steps{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}.flow-desc .step{background:#e8f0fe;color:#1b73e8;font-size:11px;font-weight:600;padding:6px 12px;border-radius:20px}@media(max-width:700px){.pillar{width:130px}.arrow{width:20px;font-size:18px}}&lt;/style&gt;&lt;style&gt;:root {
+  --color-bg: #faf9f5;
+  --color-panel: #faf9f5;
+  --color-card: #faf9f5;
+  --color-text: #0d0d0d;
+  --color-muted: #676767;
+  --color-muted-2: #8e8e8e;
+  --color-border: #dcd8cf;
+  --color-border-strong: #d1d1d1;
+  --color-accent: #e7e6dc;
+  --color-accent-strong: #dcdacb;
+  --color-accent-soft: rgba(231, 230, 220, 0.5);
+  --color-success: #0e8a6c;
+  --color-warning: #b47209;
+  --color-error: #dc2626;
+  --color-info: #0055d4;
+  --color-db-accent: #FF3621;
+  --font-sans: &quot;Space Grotesk&quot;, &quot;Inter&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}&lt;/style&gt;
+&lt;/head&gt;&lt;body&gt;&lt;div class='container'&gt;&lt;div class='cycle'&gt;&lt;div class='pillar'&gt;&lt;h3&gt;🔍 Tracing&lt;/h3&gt;&lt;p&gt;Capture every input, output, step &amp; tool call&lt;/p&gt;&lt;/div&gt;&lt;div class='arrow'&gt;→&lt;/div&gt;&lt;div class='pillar'&gt;&lt;h3&gt;📊 Evaluation&lt;/h3&gt;&lt;p&gt;Score quality with LLM judges &amp; code scorers&lt;/p&gt;&lt;/div&gt;&lt;div class='arrow'&gt;→&lt;/div&gt;&lt;div class='pillar'&gt;&lt;h3&gt;📡 Monitoring&lt;/h3&gt;&lt;p&gt;Run scorers continuously on production traffic&lt;/p&gt;&lt;/div&gt;&lt;div class='arrow'&gt;→&lt;/div&gt;&lt;div class='pillar'&gt;&lt;h3&gt;👥 Feedback&lt;/h3&gt;&lt;p&gt;Collect human signal from users &amp; experts&lt;/p&gt;&lt;/div&gt;&lt;div class='arrow'&gt;→&lt;/div&gt;&lt;div class='pillar'&gt;&lt;h3&gt;🔄 Iteration&lt;/h3&gt;&lt;p&gt;Build eval datasets &amp; improve the app&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class='flow-desc'&gt;&lt;p&gt;&lt;strong&gt;The Continuous Improvement Cycle&lt;/strong&gt;&lt;/p&gt;&lt;div class='steps'&gt;&lt;span class='step'&gt;Instrument App&lt;/span&gt;&lt;span class='step'&gt;→ Capture Traces&lt;/span&gt;&lt;span class='step'&gt;→ Evaluate with Scorers&lt;/span&gt;&lt;span class='step'&gt;→ Collect Feedback&lt;/span&gt;&lt;span class='step'&gt;→ Build Eval Datasets&lt;/span&gt;&lt;span class='step'&gt;→ Improve App&lt;/span&gt;&lt;span class='step'&gt;→ Repeat&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+(function() {
+  window.addEventListener('message', function(event) {
+    if (!event.data || event.data.type !== 'capture-to-image') return;
+    var nonce = event.data.nonce || '';
+
+    function reply(payload) {
+      payload.type = 'capture-result';
+      payload.nonce = nonce;
+      window.parent.postMessage(payload, '*');
+    }
+
+    try {
+      /* Strategy 1: grab the largest &lt;canvas&gt; element (Chart.js, etc.) */
+      var canvases = document.querySelectorAll('canvas');
+      var best = null;
+      var bestArea = 0;
+      for (var i = 0; i &lt; canvases.length; i++) {
+        var c = canvases[i];
+        var area = c.width * c.height;
+        if (area &gt; bestArea) { best = c; bestArea = area; }
+      }
+      if (best &amp;&amp; bestArea &gt; 100) {
+        reply({ dataUrl: best.toDataURL('image/png') });
+        return;
+      }
+
+      /* Strategy 2: SVG foreignObject → canvas */
+      var body = document.body;
+      var w = Math.max(body.scrollWidth, body.offsetWidth, 400);
+      var h = Math.max(body.scrollHeight, body.offsetHeight, 200);
+      var dpr = window.devicePixelRatio || 2;
+
+      /* Serialize full document so inline styles are preserved */
+      var clone = document.documentElement.cloneNode(true);
+      /* Remove &lt;script&gt; tags so the serialized markup is clean */
+      var scripts = clone.querySelectorAll('script');
+      for (var s = 0; s &lt; scripts.length; s++) scripts[s].remove();
+
+      var xhtml = new XMLSerializer().serializeToString(clone);
+
+      var svgMarkup =
+        '&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;' + w + '&quot; height=&quot;' + h + '&quot;&gt;' +
+        '&lt;foreignObject width=&quot;100%&quot; height=&quot;100%&quot;&gt;' +
+        xhtml +
+        '&lt;/foreignObject&gt;&lt;/svg&gt;';
+
+      /* Use a data: URL instead of blob: URL to satisfy CSP img-src */
+      var dataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+      var img = new Image();
+
+      img.onload = function() {
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          var ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+          ctx.drawImage(img, 0, 0, w, h);
+          reply({ dataUrl: canvas.toDataURL('image/png') });
+        } catch (err) {
+          reply({ error: 'Canvas draw failed: ' + err.message });
+        }
+      };
+
+      img.onerror = function() {
+        reply({ error: 'SVG image load failed' });
+      };
+
+      img.src = dataUri;
+    } catch (err) {
+      reply({ error: err.message || 'Unknown capture error' });
+    }
+  });
+})();
+&lt;/script&gt;&lt;script&gt;
+(function() {
+  function sendHeight() {
+    var height = document.documentElement.scrollHeight;
+    window.parent.postMessage(
+      { type: 'canvas-resize', height: height },
+      '*'
+    );
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sendHeight);
+  } else {
+    sendHeight();
+  }
+  window.addEventListener('load', sendHeight);
+  // Delayed sends to catch async chart renders (e.g. Chart.js from CDN)
+  setTimeout(sendHeight, 500);
+  setTimeout(sendHeight, 1500);
+  if (window.ResizeObserver) {
+    new ResizeObserver(sendHeight).observe(document.documentElement);
+  }
+})();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;" sandbox="allow-scripts" style="display:block;width:100%;height:501px;border:1px solid #dcd8cf;border-radius:10px;background:#ffffff;"></iframe><figcaption style="margin-top:10px;font-size:13px;line-height:1.5;color:#4b5563;"><div style="font-weight:600;margin-bottom:6px;">MLflow 3 for GenAI — Core Architecture</div><div>The five interconnected pillars forming a continuous improvement cycle.</div></figcaption></figure><p></p><p><b><strong style="white-space: pre-wrap;">Tracing</strong></b><span style="white-space: pre-wrap;"> captures every detail of your agent's execution — inputs, outputs, intermediate steps, tool calls, latency, and token usage. </span><b><strong style="white-space: pre-wrap;">Evaluation</strong></b><span style="white-space: pre-wrap;"> applies scorers (both automated LLM judges and code-based checks) to assess quality. </span><b><strong style="white-space: pre-wrap;">Monitoring</strong></b><span style="white-space: pre-wrap;"> extends those same scorers to production traffic continuously. </span><b><strong style="white-space: pre-wrap;">Human Feedback</strong></b><span style="white-space: pre-wrap;"> collects assessments from developers, domain experts, and end users. And </span><b><strong style="white-space: pre-wrap;">Iteration</strong></b><span style="white-space: pre-wrap;"> closes the loop by converting all of this signal into curated evaluation datasets that drive the next version of your app.</span></p><p><span style="white-space: pre-wrap;">The key architectural insight is that the same evaluation framework works identically in development and production. A scorer you write at your desk runs the same way against live traffic — ensuring consistency and eliminating the "works in testing, fails in prod" gap.</span></p><h2><span style="white-space: pre-wrap;">MLflow Tracing — The Foundation</span></h2><p><span style="white-space: pre-wrap;">Every evaluation capability in MLflow 3 is built on top of </span><b><strong style="white-space: pre-wrap;">traces</strong></b><span style="white-space: pre-wrap;">. A trace is a structured record of a single agent execution: what went in, what came out, and every step in between.</span></p><h3><span style="white-space: pre-wrap;">What Traces Capture</span></h3><p><span style="white-space: pre-wrap;">Traces record the complete execution graph of your agent, including:</span></p><ul><li value="1"><b><strong style="white-space: pre-wrap;">Inputs and outputs</strong></b><span style="white-space: pre-wrap;"> at every level (full request/response plus intermediate steps)</span></li><li value="2"><b><strong style="white-space: pre-wrap;">Tool calls</strong></b><span style="white-space: pre-wrap;"> — which tools were invoked, with what arguments, and what they returned</span></li><li value="3"><b><strong style="white-space: pre-wrap;">Retrieval steps</strong></b><span style="white-space: pre-wrap;"> — documents fetched, relevance scores, chunk content</span></li><li value="4"><b><strong style="white-space: pre-wrap;">Latency</strong></b><span style="white-space: pre-wrap;"> for each span (step) in the execution</span></li><li value="5"><b><strong style="white-space: pre-wrap;">Token usage</strong></b><span style="white-space: pre-wrap;"> and model identifiers for cost analysis</span></li><li value="6"><b><strong style="white-space: pre-wrap;">Custom metadata and tags</strong></b><span style="white-space: pre-wrap;"> you attach for filtering</span></li></ul><h3><span style="white-space: pre-wrap;">Instrumentation</span></h3><p><span style="white-space: pre-wrap;">Adding tracing to your app is lightweight. For supported frameworks (OpenAI, LangChain, LlamaIndex, DSPy, and more), automatic tracing works out of the box:</span></p><pre spellcheck="false"><span style="white-space: pre-wrap;">import mlflow
+
+mlflow.openai.autolog()
+# All OpenAI calls are now traced automatically</span></pre><p><span style="white-space: pre-wrap;">For custom logic, use the </span><code spellcheck="false" style="white-space: pre-wrap;"><span>@mlflow.trace</span></code><span style="white-space: pre-wrap;"> decorator or context managers:</span></p><pre spellcheck="false"><span style="white-space: pre-wrap;">@mlflow.trace
+def my_agent(question: str) -&gt; str:
+    context = retrieve_documents(question)
+    return generate_response(question, context)</span></pre><h3><span style="white-space: pre-wrap;">Production Tracing</span></h3><p><span style="white-space: pre-wrap;">In production, traces are captured automatically when you deploy via Mosaic AI Agent Framework (the recommended path). For custom serving environments, configure the MLflow Tracking URI and experiment to route traces to your workspace.</span></p><p><span style="white-space: pre-wrap;">Traces are stored in your MLflow experiment for interactive exploration. For long-term retention, production monitoring can also write traces to Delta tables — giving you the full power of Unity Catalog governance, SQL analytics, and time-travel.</span></p><blockquote><b><strong style="white-space: pre-wrap;">Key takeaway:</strong></b><span style="white-space: pre-wrap;"> Traces are not just a debugging tool. They are the data substrate for everything that follows — automated scoring, human review, dataset curation, and continuous improvement.</span></blockquote><h2><span style="white-space: pre-wrap;">Scorers &amp; LLM Judges</span></h2><p><span style="white-space: pre-wrap;">Scorers are the functions that evaluate your agent's behavior. MLflow 3 provides a progressive customization model: start with built-ins, graduate to fully custom judges as your needs evolve.</span></p><p></p><figure data-report-export-visualization="true" style="margin:24px 0;"><iframe title="Scorer Types — Progressive Customization" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;style&gt;html,body{height:auto!important;min-height:auto!important}&lt;/style&gt;&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: https://*.tile.openstreetmap.org; font-src data:; connect-src 'none'; object-src 'none';&quot;&gt;&lt;style&gt;*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f8f9fb;display:flex;justify-content:center;padding:24px}.container{max-width:850px;width:100%}.header{text-align:center;margin-bottom:20px}.header h2{font-size:16px;color:#333}.spectrum{display:flex;gap:2px;margin-bottom:20px;border-radius:12px;overflow:hidden}.bar{flex:1;padding:4px;text-align:center;font-size:10px;color:#fff;font-weight:600}.bar.low{background:linear-gradient(135deg,#4caf50,#66bb6a)}.bar.med{background:linear-gradient(135deg,#ff9800,#ffa726)}.bar.high{background:linear-gradient(135deg,#1b73e8,#42a5f5)}.bar.full{background:linear-gradient(135deg,#7b1fa2,#ab47bc)}.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{background:#fff;border-radius:12px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.07)}.card h3{font-size:13px;margin-bottom:4px}.card .tag{display:inline-block;font-size:10px;font-weight:600;padding:3px 8px;border-radius:10px;margin-bottom:8px}.card p{font-size:12px;color:#555;line-height:1.5}.card ul{font-size:11px;color:#666;margin-top:6px;padding-left:16px;line-height:1.6}.c1 h3{color:#4caf50}.c1 .tag{background:#e8f5e9;color:#2e7d32}.c2 h3{color:#ff9800}.c2 .tag{background:#fff3e0;color:#e65100}.c3 h3{color:#1b73e8}.c3 .tag{background:#e8f0fe;color:#0d47a1}.c4 h3{color:#7b1fa2}.c4 .tag{background:#f3e5f5;color:#6a1b9a}.cost{display:flex;align-items:center;gap:4px;margin-top:8px;font-size:11px;color:#888}.cost .dot{width:8px;height:8px;border-radius:50%}.cost .dot.free{background:#4caf50}.cost .dot.low{background:#ff9800}.cost .dot.med{background:#1b73e8}@media(max-width:600px){.cards{grid-template-columns:1fr}}&lt;/style&gt;&lt;style&gt;:root {
+  --color-bg: #faf9f5;
+  --color-panel: #faf9f5;
+  --color-card: #faf9f5;
+  --color-text: #0d0d0d;
+  --color-muted: #676767;
+  --color-muted-2: #8e8e8e;
+  --color-border: #dcd8cf;
+  --color-border-strong: #d1d1d1;
+  --color-accent: #e7e6dc;
+  --color-accent-strong: #dcdacb;
+  --color-accent-soft: rgba(231, 230, 220, 0.5);
+  --color-success: #0e8a6c;
+  --color-warning: #b47209;
+  --color-error: #dc2626;
+  --color-info: #0055d4;
+  --color-db-accent: #FF3621;
+  --font-sans: &quot;Space Grotesk&quot;, &quot;Inter&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}&lt;/style&gt;
+&lt;/head&gt;&lt;body&gt;&lt;div class='container'&gt;&lt;div class='spectrum'&gt;&lt;div class='bar low'&gt;Minimal&lt;/div&gt;&lt;div class='bar med'&gt;Moderate&lt;/div&gt;&lt;div class='bar high'&gt;High&lt;/div&gt;&lt;div class='bar full'&gt;Full&lt;/div&gt;&lt;/div&gt;&lt;div class='cards'&gt;&lt;div class='card c1'&gt;&lt;h3&gt;Built-in LLM Judges&lt;/h3&gt;&lt;span class='tag'&gt;MINIMAL CUSTOMIZATION&lt;/span&gt;&lt;p&gt;Pre-built judges for common quality dimensions. Zero prompt engineering needed.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;RelevanceToQuery, Safety, Correctness&lt;/li&gt;&lt;li&gt;RetrievalGroundedness, Completeness&lt;/li&gt;&lt;li&gt;ToolCallCorrectness, Fluency&lt;/li&gt;&lt;/ul&gt;&lt;div class='cost'&gt;&lt;span class='dot med'&gt;&lt;/span&gt; LLM cost per evaluation&lt;/div&gt;&lt;/div&gt;&lt;div class='card c2'&gt;&lt;h3&gt;Guidelines Judges&lt;/h3&gt;&lt;span class='tag'&gt;MODERATE CUSTOMIZATION&lt;/span&gt;&lt;p&gt;Pass/fail evaluation against custom natural-language rules you define.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Custom rules in plain English&lt;/li&gt;&lt;li&gt;Domain-specific compliance checks&lt;/li&gt;&lt;li&gt;Brand voice &amp; tone enforcement&lt;/li&gt;&lt;/ul&gt;&lt;div class='cost'&gt;&lt;span class='dot med'&gt;&lt;/span&gt; LLM cost per evaluation&lt;/div&gt;&lt;/div&gt;&lt;div class='card c3'&gt;&lt;h3&gt;Custom LLM Judges&lt;/h3&gt;&lt;span class='tag'&gt;HIGH CUSTOMIZATION&lt;/span&gt;&lt;p&gt;Fully custom prompts with multi-level scoring scales via &lt;code&gt;make_judge()&lt;/code&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Custom scoring scales (1-5, A-F, etc.)&lt;/li&gt;&lt;li&gt;Custom rationale extraction&lt;/li&gt;&lt;li&gt;Choice of judge model endpoint&lt;/li&gt;&lt;/ul&gt;&lt;div class='cost'&gt;&lt;span class='dot med'&gt;&lt;/span&gt; LLM cost per evaluation&lt;/div&gt;&lt;/div&gt;&lt;div class='card c4'&gt;&lt;h3&gt;Code-based Scorers&lt;/h3&gt;&lt;span class='tag'&gt;FULL CUSTOMIZATION&lt;/span&gt;&lt;p&gt;Programmatic, deterministic evaluation. No LLM needed.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Exact match, regex, format checks&lt;/li&gt;&lt;li&gt;Latency &amp; token usage thresholds&lt;/li&gt;&lt;li&gt;Custom business logic&lt;/li&gt;&lt;/ul&gt;&lt;div class='cost'&gt;&lt;span class='dot free'&gt;&lt;/span&gt; Free — no LLM cost&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+(function() {
+  window.addEventListener('message', function(event) {
+    if (!event.data || event.data.type !== 'capture-to-image') return;
+    var nonce = event.data.nonce || '';
+
+    function reply(payload) {
+      payload.type = 'capture-result';
+      payload.nonce = nonce;
+      window.parent.postMessage(payload, '*');
+    }
+
+    try {
+      /* Strategy 1: grab the largest &lt;canvas&gt; element (Chart.js, etc.) */
+      var canvases = document.querySelectorAll('canvas');
+      var best = null;
+      var bestArea = 0;
+      for (var i = 0; i &lt; canvases.length; i++) {
+        var c = canvases[i];
+        var area = c.width * c.height;
+        if (area &gt; bestArea) { best = c; bestArea = area; }
+      }
+      if (best &amp;&amp; bestArea &gt; 100) {
+        reply({ dataUrl: best.toDataURL('image/png') });
+        return;
+      }
+
+      /* Strategy 2: SVG foreignObject → canvas */
+      var body = document.body;
+      var w = Math.max(body.scrollWidth, body.offsetWidth, 400);
+      var h = Math.max(body.scrollHeight, body.offsetHeight, 200);
+      var dpr = window.devicePixelRatio || 2;
+
+      /* Serialize full document so inline styles are preserved */
+      var clone = document.documentElement.cloneNode(true);
+      /* Remove &lt;script&gt; tags so the serialized markup is clean */
+      var scripts = clone.querySelectorAll('script');
+      for (var s = 0; s &lt; scripts.length; s++) scripts[s].remove();
+
+      var xhtml = new XMLSerializer().serializeToString(clone);
+
+      var svgMarkup =
+        '&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;' + w + '&quot; height=&quot;' + h + '&quot;&gt;' +
+        '&lt;foreignObject width=&quot;100%&quot; height=&quot;100%&quot;&gt;' +
+        xhtml +
+        '&lt;/foreignObject&gt;&lt;/svg&gt;';
+
+      /* Use a data: URL instead of blob: URL to satisfy CSP img-src */
+      var dataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+      var img = new Image();
+
+      img.onload = function() {
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          var ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+          ctx.drawImage(img, 0, 0, w, h);
+          reply({ dataUrl: canvas.toDataURL('image/png') });
+        } catch (err) {
+          reply({ error: 'Canvas draw failed: ' + err.message });
+        }
+      };
+
+      img.onerror = function() {
+        reply({ error: 'SVG image load failed' });
+      };
+
+      img.src = dataUri;
+    } catch (err) {
+      reply({ error: err.message || 'Unknown capture error' });
+    }
+  });
+})();
+&lt;/script&gt;&lt;script&gt;
+(function() {
+  function sendHeight() {
+    var height = document.documentElement.scrollHeight;
+    window.parent.postMessage(
+      { type: 'canvas-resize', height: height },
+      '*'
+    );
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sendHeight);
+  } else {
+    sendHeight();
+  }
+  window.addEventListener('load', sendHeight);
+  // Delayed sends to catch async chart renders (e.g. Chart.js from CDN)
+  setTimeout(sendHeight, 500);
+  setTimeout(sendHeight, 1500);
+  if (window.ResizeObserver) {
+    new ResizeObserver(sendHeight).observe(document.documentElement);
+  }
+})();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;" sandbox="allow-scripts" style="display:block;width:100%;height:554px;border:1px solid #dcd8cf;border-radius:10px;background:#ffffff;"></iframe><figcaption style="margin-top:10px;font-size:13px;line-height:1.5;color:#4b5563;"><div style="font-weight:600;margin-bottom:6px;">Scorer Types — Progressive Customization</div><div>Choose the right scorer type based on your customization needs and cost tolerance.</div></figcaption></figure><p></p><h3><span style="white-space: pre-wrap;">Built-in LLM Judges (Minimal Customization)</span></h3><p><span style="white-space: pre-wrap;">These pre-built judges handle the most common evaluation dimensions out of the box. No prompt engineering required.</span></p><table><colgroup><col><col></colgroup><tbody><tr><th style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start; background-color: rgb(242, 243, 245);"><p><span style="white-space: pre-wrap;">Judge</span></p></th><th style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start; background-color: rgb(242, 243, 245);"><p><span style="white-space: pre-wrap;">What It Measures</span></p></th></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">RelevanceToQuery</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Is the response relevant to the user's question?</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Safety</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Does the response avoid harmful content?</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">RetrievalGroundedness</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Is the response grounded in the retrieved context?</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Correctness</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Is the response factually correct (given expected output)?</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Completeness</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Does the response fully address the question?</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Fluency</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Is the response well-written and coherent?</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">RetrievalSufficiency</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Did retrieval return enough relevant context?</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">ToolCallCorrectness</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Were the right tools called with correct arguments?</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">ToolCallEfficiency</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Were tool calls made without unnecessary redundancy?</span></p></td></tr></tbody></table><h3><span style="white-space: pre-wrap;">Guidelines Judges (Moderate Customization)</span></h3><p><span style="white-space: pre-wrap;">When built-in judges don't cover your domain-specific requirements, Guidelines judges let you define custom rules in plain English:</span></p><pre spellcheck="false"><span style="white-space: pre-wrap;">from mlflow.genai.scorers import Guidelines
+
+no_competitor_mentions = Guidelines(
+    name="no_competitor_mentions",
+    guidelines=[
+        "The response must not mention competitor products by name",
+        "The response must not make comparative claims against other vendors"
+    ]
+)</span></pre><p><span style="white-space: pre-wrap;">Guidelines judges return pass/fail assessments against each rule — ideal for compliance, brand voice, and domain-specific quality gates.</span></p><h3><span style="white-space: pre-wrap;">Custom LLM Judges (Full Customization)</span></h3><p><span style="white-space: pre-wrap;">For nuanced, multi-level scoring, create fully custom judges with </span><code spellcheck="false" style="white-space: pre-wrap;"><span>make_judge()</span></code><span style="white-space: pre-wrap;">. You control the prompt, the scoring scale, and the output format:</span></p><pre spellcheck="false"><span style="white-space: pre-wrap;">from mlflow.genai.judges import make_judge
+
+tone_judge = make_judge(
+    name="professional_tone",
+    judge_prompt="Evaluate the professional tone of the response on a scale of 1-5...",
+    model="databricks:/my-judge-endpoint"
+)</span></pre><p><span style="white-space: pre-wrap;">Custom judges support multi-level scoring (not just pass/fail), custom rationale extraction, and selection of specific judge models.</span></p><h3><span style="white-space: pre-wrap;">Code-based Scorers (Deterministic)</span></h3><p><span style="white-space: pre-wrap;">Not everything needs an LLM. Code-based scorers are free, fast, and deterministic — perfect for format validation, exact matching, latency checks, and business logic:</span></p><pre spellcheck="false"><span style="white-space: pre-wrap;">from mlflow.genai.scorers import scorer
+
+@scorer
+def response_length_check(inputs, outputs):
+    return len(outputs["response"]) &lt; 5000</span></pre><h3><span style="white-space: pre-wrap;">Multi-turn Conversation Judges</span></h3><p><span style="white-space: pre-wrap;">For conversational agents, specialized judges evaluate quality across an entire dialogue:</span></p><table><colgroup><col><col></colgroup><tbody><tr><th style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start; background-color: rgb(242, 243, 245);"><p><span style="white-space: pre-wrap;">Judge</span></p></th><th style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start; background-color: rgb(242, 243, 245);"><p><span style="white-space: pre-wrap;">What It Measures</span></p></th></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">ConversationCompleteness</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Did the conversation resolve the user's request?</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">UserFrustration</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Does the user show signs of frustration?</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">KnowledgeRetention</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Does the agent remember context from earlier turns?</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">ConversationalGuidelines</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Are custom rules followed across turns?</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">ConversationalRoleAdherence</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Does the agent stay in its defined role?</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">ConversationalSafety</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Are safety standards maintained throughout?</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">ConversationalToolCallEfficiency</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Are tool calls efficient across the conversation?</span></p></td></tr></tbody></table><h3><span style="white-space: pre-wrap;">Judge Model Selection</span></h3><p><span style="white-space: pre-wrap;">By default, scorers use the Databricks-hosted judge model. You can override this for any scorer:</span></p><pre spellcheck="false"><span style="white-space: pre-wrap;">from mlflow.genai.scorers import RelevanceToQuery
+
+# Use a custom endpoint as the judge
+relevance = RelevanceToQuery(model="databricks:/my-custom-judge")</span></pre><p><span style="white-space: pre-wrap;">This flexibility lets you trade off cost, latency, and accuracy for different evaluation dimensions.</span></p><h2><span style="white-space: pre-wrap;">Offline Evaluation (Development)</span></h2><p><span style="white-space: pre-wrap;">The </span><code spellcheck="false" style="white-space: pre-wrap;"><span>mlflow.genai.evaluate()</span></code><span style="white-space: pre-wrap;"> harness is your primary tool during development. It runs your app, captures traces, applies scorers, and records everything for comparison.</span></p><h3><span style="white-space: pre-wrap;">Direct Evaluation (Recommended)</span></h3><p><span style="white-space: pre-wrap;">MLflow calls your app directly, captures traces end-to-end, and applies scorers — all in one step:</span></p><pre spellcheck="false"><span style="white-space: pre-wrap;">import mlflow
+from mlflow.genai.scorers import RelevanceToQuery, Safety, RetrievalGroundedness
+
+@mlflow.trace
+def my_chatbot_app(question: str) -&gt; dict:
+    context = retrieve_documents(question)
+    response = generate_answer(question, context)
+    return {"response": response}
+
+results = mlflow.genai.evaluate(
+    data=[
+        {"inputs": {"question": "What is MLflow?"}},
+        {"inputs": {"question": "How do I deploy an agent?"}},
+        {"inputs": {"question": "Explain Unity Catalog governance."}}
+    ],
+    predict_fn=my_chatbot_app,
+    scorers=[RelevanceToQuery(), Safety(), RetrievalGroundedness()]
+)</span></pre><h3><span style="white-space: pre-wrap;">Answer Sheet Evaluation</span></h3><p><span style="white-space: pre-wrap;">When you already have outputs (e.g., from a batch run or exported production traces), score them without re-running the app:</span></p><pre spellcheck="false"><span style="white-space: pre-wrap;">results = mlflow.genai.evaluate(
+    data=existing_traces,  # list of traces or DataFrame
+    scorers=[RelevanceToQuery(), Safety()]
+)</span></pre><h3><span style="white-space: pre-wrap;">When to Use Offline Evaluation</span></h3><ul><li value="1"><b><strong style="white-space: pre-wrap;">Nightly or weekly regression checks</strong></b><span style="white-space: pre-wrap;"> against a golden dataset</span></li><li value="2"><b><strong style="white-space: pre-wrap;">Validating prompt or model changes</strong></b><span style="white-space: pre-wrap;"> before deployment</span></li><li value="3"><b><strong style="white-space: pre-wrap;">Pre-release quality gates</strong></b><span style="white-space: pre-wrap;"> in CI/CD pipelines</span></li><li value="4"><b><strong style="white-space: pre-wrap;">Comparing two app versions</strong></b><span style="white-space: pre-wrap;"> side by side with the same dataset</span></li></ul><h2><span style="white-space: pre-wrap;">Online Monitoring (Production)</span></h2><p></p><figure data-report-export-visualization="true" style="margin:24px 0;"><iframe title="Online Production Monitoring Flow" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;style&gt;html,body{height:auto!important;min-height:auto!important}&lt;/style&gt;&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: https://*.tile.openstreetmap.org; font-src data:; connect-src 'none'; object-src 'none';&quot;&gt;&lt;style&gt;*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f8f9fb;display:flex;justify-content:center;padding:24px}.container{max-width:820px;width:100%}.flow{display:flex;align-items:stretch;gap:12px;flex-wrap:wrap;justify-content:center}.stage{background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.07);text-align:center;flex:1;min-width:140px;max-width:180px;display:flex;flex-direction:column;justify-content:center}.stage .icon{font-size:28px;margin-bottom:8px}.stage h4{font-size:12px;color:#1b73e8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}.stage p{font-size:11px;color:#666;line-height:1.4}.arrow-col{display:flex;align-items:center;font-size:22px;color:#1b73e8;font-weight:bold}.config-box{margin-top:20px;background:#fff;border-radius:12px;padding:18px 24px;box-shadow:0 2px 8px rgba(0,0,0,.07)}.config-box h4{font-size:13px;color:#333;margin-bottom:10px}.config-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}.config-row .label{font-size:12px;color:#555;width:180px}.config-row .bar-bg{flex:1;height:14px;background:#e0e0e0;border-radius:7px;overflow:hidden;position:relative}.config-row .bar-fill{height:100%;border-radius:7px}.config-row .bar-fill.high{background:linear-gradient(90deg,#ef5350,#e53935);width:70%}.config-row .bar-fill.med{background:linear-gradient(90deg,#ff9800,#ffa726);width:30%}.config-row .bar-fill.low{background:linear-gradient(90deg,#4caf50,#66bb6a);width:10%}.config-row .pct{font-size:11px;color:#888;width:40px;text-align:right}@media(max-width:600px){.flow{flex-direction:column;align-items:center}.arrow-col{transform:rotate(90deg)}}&lt;/style&gt;&lt;style&gt;:root {
+  --color-bg: #faf9f5;
+  --color-panel: #faf9f5;
+  --color-card: #faf9f5;
+  --color-text: #0d0d0d;
+  --color-muted: #676767;
+  --color-muted-2: #8e8e8e;
+  --color-border: #dcd8cf;
+  --color-border-strong: #d1d1d1;
+  --color-accent: #e7e6dc;
+  --color-accent-strong: #dcdacb;
+  --color-accent-soft: rgba(231, 230, 220, 0.5);
+  --color-success: #0e8a6c;
+  --color-warning: #b47209;
+  --color-error: #dc2626;
+  --color-info: #0055d4;
+  --color-db-accent: #FF3621;
+  --font-sans: &quot;Space Grotesk&quot;, &quot;Inter&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}&lt;/style&gt;
+&lt;/head&gt;&lt;body&gt;&lt;div class='container'&gt;&lt;div class='flow'&gt;&lt;div class='stage'&gt;&lt;div class='icon'&gt;🌐&lt;/div&gt;&lt;h4&gt;Production Traffic&lt;/h4&gt;&lt;p&gt;User requests flow into your deployed agent&lt;/p&gt;&lt;/div&gt;&lt;div class='arrow-col'&gt;→&lt;/div&gt;&lt;div class='stage'&gt;&lt;div class='icon'&gt;🔍&lt;/div&gt;&lt;h4&gt;Trace Capture&lt;/h4&gt;&lt;p&gt;MLflow records full execution traces automatically&lt;/p&gt;&lt;/div&gt;&lt;div class='arrow-col'&gt;→&lt;/div&gt;&lt;div class='stage'&gt;&lt;div class='icon'&gt;🎲&lt;/div&gt;&lt;h4&gt;Sampling&lt;/h4&gt;&lt;p&gt;Configurable % of traces selected per scorer&lt;/p&gt;&lt;/div&gt;&lt;div class='arrow-col'&gt;→&lt;/div&gt;&lt;div class='stage'&gt;&lt;div class='icon'&gt;⚖️&lt;/div&gt;&lt;h4&gt;Scorer Evaluation&lt;/h4&gt;&lt;p&gt;LLM judges &amp; code scorers assess trace quality&lt;/p&gt;&lt;/div&gt;&lt;div class='arrow-col'&gt;→&lt;/div&gt;&lt;div class='stage'&gt;&lt;div class='icon'&gt;📌&lt;/div&gt;&lt;h4&gt;Feedback Attached&lt;/h4&gt;&lt;p&gt;Results stored as assessments on each trace&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class='config-box'&gt;&lt;h4&gt;Example Sampling Configuration&lt;/h4&gt;&lt;div class='config-row'&gt;&lt;span class='label'&gt;🛡️ Safety&lt;/span&gt;&lt;div class='bar-bg'&gt;&lt;div class='bar-fill high'&gt;&lt;/div&gt;&lt;/div&gt;&lt;span class='pct'&gt;70%&lt;/span&gt;&lt;/div&gt;&lt;div class='config-row'&gt;&lt;span class='label'&gt;🎯 RelevanceToQuery&lt;/span&gt;&lt;div class='bar-bg'&gt;&lt;div class='bar-fill med'&gt;&lt;/div&gt;&lt;/div&gt;&lt;span class='pct'&gt;30%&lt;/span&gt;&lt;/div&gt;&lt;div class='config-row'&gt;&lt;span class='label'&gt;✅ Format Validation (code)&lt;/span&gt;&lt;div class='bar-bg'&gt;&lt;div class='bar-fill low'&gt;&lt;/div&gt;&lt;/div&gt;&lt;span class='pct'&gt;100%&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+(function() {
+  window.addEventListener('message', function(event) {
+    if (!event.data || event.data.type !== 'capture-to-image') return;
+    var nonce = event.data.nonce || '';
+
+    function reply(payload) {
+      payload.type = 'capture-result';
+      payload.nonce = nonce;
+      window.parent.postMessage(payload, '*');
+    }
+
+    try {
+      /* Strategy 1: grab the largest &lt;canvas&gt; element (Chart.js, etc.) */
+      var canvases = document.querySelectorAll('canvas');
+      var best = null;
+      var bestArea = 0;
+      for (var i = 0; i &lt; canvases.length; i++) {
+        var c = canvases[i];
+        var area = c.width * c.height;
+        if (area &gt; bestArea) { best = c; bestArea = area; }
+      }
+      if (best &amp;&amp; bestArea &gt; 100) {
+        reply({ dataUrl: best.toDataURL('image/png') });
+        return;
+      }
+
+      /* Strategy 2: SVG foreignObject → canvas */
+      var body = document.body;
+      var w = Math.max(body.scrollWidth, body.offsetWidth, 400);
+      var h = Math.max(body.scrollHeight, body.offsetHeight, 200);
+      var dpr = window.devicePixelRatio || 2;
+
+      /* Serialize full document so inline styles are preserved */
+      var clone = document.documentElement.cloneNode(true);
+      /* Remove &lt;script&gt; tags so the serialized markup is clean */
+      var scripts = clone.querySelectorAll('script');
+      for (var s = 0; s &lt; scripts.length; s++) scripts[s].remove();
+
+      var xhtml = new XMLSerializer().serializeToString(clone);
+
+      var svgMarkup =
+        '&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;' + w + '&quot; height=&quot;' + h + '&quot;&gt;' +
+        '&lt;foreignObject width=&quot;100%&quot; height=&quot;100%&quot;&gt;' +
+        xhtml +
+        '&lt;/foreignObject&gt;&lt;/svg&gt;';
+
+      /* Use a data: URL instead of blob: URL to satisfy CSP img-src */
+      var dataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+      var img = new Image();
+
+      img.onload = function() {
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          var ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+          ctx.drawImage(img, 0, 0, w, h);
+          reply({ dataUrl: canvas.toDataURL('image/png') });
+        } catch (err) {
+          reply({ error: 'Canvas draw failed: ' + err.message });
+        }
+      };
+
+      img.onerror = function() {
+        reply({ error: 'SVG image load failed' });
+      };
+
+      img.src = dataUri;
+    } catch (err) {
+      reply({ error: err.message || 'Unknown capture error' });
+    }
+  });
+})();
+&lt;/script&gt;&lt;script&gt;
+(function() {
+  function sendHeight() {
+    var height = document.documentElement.scrollHeight;
+    window.parent.postMessage(
+      { type: 'canvas-resize', height: height },
+      '*'
+    );
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sendHeight);
+  } else {
+    sendHeight();
+  }
+  window.addEventListener('load', sendHeight);
+  // Delayed sends to catch async chart renders (e.g. Chart.js from CDN)
+  setTimeout(sendHeight, 500);
+  setTimeout(sendHeight, 1500);
+  if (window.ResizeObserver) {
+    new ResizeObserver(sendHeight).observe(document.documentElement);
+  }
+})();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;" sandbox="allow-scripts" style="display:block;width:100%;height:566px;border:1px solid #dcd8cf;border-radius:10px;background:#ffffff;"></iframe><figcaption style="margin-top:10px;font-size:13px;line-height:1.5;color:#4b5563;"><div style="font-weight:600;margin-bottom:6px;">Online Production Monitoring Flow</div><div>Scorers run continuously on a configurable sample of production traces.</div></figcaption></figure><p></p><p><span style="white-space: pre-wrap;">Once your agent is live, online monitoring applies the same scorers to production traffic — continuously and automatically. This is currently in </span><b><strong style="white-space: pre-wrap;">beta</strong></b><span style="white-space: pre-wrap;"> and represents one of MLflow 3's most powerful capabilities.</span></p><h3><span style="white-space: pre-wrap;">How It Works</span></h3><p><span style="white-space: pre-wrap;">You register scorers and schedule them against an MLflow experiment. The monitoring service evaluates a configurable sample of incoming traces and attaches results as feedback directly to each trace.</span></p><pre spellcheck="false"><span style="white-space: pre-wrap;">from mlflow.genai.scorers import Safety, RelevanceToQuery, ScorerSamplingConfig
+
+# Register and start safety monitoring at 70% sampling
+safety_judge = Safety().register(name="prod_safety_judge")
+safety_judge = safety_judge.start(
+    sampling_config=ScorerSamplingConfig(sample_rate=0.7)
+)
+
+# Register relevance monitoring at 30% sampling (lower cost)
+relevance_judge = RelevanceToQuery().register(name="prod_relevance_judge")
+relevance_judge = relevance_judge.start(
+    sampling_config=ScorerSamplingConfig(sample_rate=0.3)
+)</span></pre><h3><span style="white-space: pre-wrap;">Key Constraints &amp; Best Practices</span></h3><ul><li value="1"><b><strong style="white-space: pre-wrap;">Maximum 20 scorers per experiment</strong></b><span style="white-space: pre-wrap;"> — prioritize the dimensions that matter most</span></li><li value="2"><b><strong style="white-space: pre-wrap;">Sampling rates control cost</strong></b><span style="white-space: pre-wrap;"> — use higher rates for safety-critical checks, lower rates for informational metrics</span></li><li value="3"><b><strong style="white-space: pre-wrap;">Custom scorers must be self-contained</strong></b><span style="white-space: pre-wrap;"> — defined in Databricks notebooks, using the </span><code spellcheck="false" style="white-space: pre-wrap;"><span>@scorer</span></code><span style="white-space: pre-wrap;"> decorator, with no external dependencies outside the function body</span></li><li value="4"><b><strong style="white-space: pre-wrap;">Scorers can also be created from the MLflow UI</strong></b><span style="white-space: pre-wrap;"> via the Judges tab — no code required for built-in and Guidelines judges</span></li></ul><h3><span style="white-space: pre-wrap;">What to Monitor</span></h3><p><span style="white-space: pre-wrap;">At minimum, production agents should be monitored for:</span></p><ol><li value="1"><b><strong style="white-space: pre-wrap;">Safety</strong></b><span style="white-space: pre-wrap;"> (high sample rate) — catch harmful outputs immediately</span></li><li value="2"><b><strong style="white-space: pre-wrap;">Relevance</strong></b><span style="white-space: pre-wrap;"> (moderate sample rate) — detect drift in query patterns</span></li><li value="3"><b><strong style="white-space: pre-wrap;">Groundedness</strong></b><span style="white-space: pre-wrap;"> (moderate sample rate) — ensure responses stay factual</span></li><li value="4"><b><strong style="white-space: pre-wrap;">Custom business rules</strong></b><span style="white-space: pre-wrap;"> via Guidelines judges — enforce domain-specific requirements</span></li></ol><h2><span style="white-space: pre-wrap;">Human Feedback — The Human-in-the-Loop System</span></h2><p><span style="white-space: pre-wrap;">Automated scorers are powerful but insufficient alone. Human feedback provides the ground truth that calibrates your judges, catches edge cases, and drives targeted improvements.</span></p><h3><span style="white-space: pre-wrap;">The Feedback Data Model</span></h3><p><span style="white-space: pre-wrap;">All human feedback in MLflow 3 is stored as </span><b><strong style="white-space: pre-wrap;">Assessments</strong></b><span style="white-space: pre-wrap;"> attached to traces. There are two types:</span></p><ul><li value="1"><b><strong style="white-space: pre-wrap;">Feedback</strong></b><span style="white-space: pre-wrap;">: Evaluates the app's actual output — "Was this response good?" (e.g., thumbs up/down, accuracy rating, safety flag)</span></li><li value="2"><b><strong style="white-space: pre-wrap;">Expectation</strong></b><span style="white-space: pre-wrap;">: Defines the desired output — "What should the response have been?" (ground truth for future evaluation)</span></li></ul><p><span style="white-space: pre-wrap;">Assessments can be attached to an entire trace or to a specific span within a trace (e.g., just the retrieval step).</span></p><h3><span style="white-space: pre-wrap;">Three Sources of Human Feedback</span></h3><p></p><figure data-report-export-visualization="true" style="margin:24px 0;"><iframe title="Three Sources of Human Feedback" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;style&gt;html,body{height:auto!important;min-height:auto!important}&lt;/style&gt;&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: https://*.tile.openstreetmap.org; font-src data:; connect-src 'none'; object-src 'none';&quot;&gt;&lt;style&gt;*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f8f9fb;display:flex;justify-content:center;padding:24px}.container{max-width:850px;width:100%}.cards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}.card{flex:1;min-width:230px;max-width:270px;background:#fff;border-radius:14px;padding:22px 18px;box-shadow:0 2px 10px rgba(0,0,0,.07);position:relative;overflow:hidden}.card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px}.card.dev::before{background:linear-gradient(90deg,#1b73e8,#42a5f5)}.card.expert::before{background:linear-gradient(90deg,#ff9800,#ffb74d)}.card.user::before{background:linear-gradient(90deg,#4caf50,#81c784)}.card .icon{font-size:32px;margin-bottom:10px}.card h3{font-size:14px;color:#333;margin-bottom:4px}.card .subtitle{font-size:11px;color:#888;margin-bottom:12px}.card .features{list-style:none;padding:0}.card .features li{font-size:12px;color:#555;padding:4px 0;padding-left:18px;position:relative;line-height:1.4}.card .features li::before{content:'•';position:absolute;left:4px;color:#1b73e8;font-weight:bold}.card.expert .features li::before{color:#ff9800}.card.user .features li::before{color:#4caf50}.card .volume{margin-top:14px;padding:8px 12px;border-radius:8px;font-size:11px;text-align:center;font-weight:600}.card.dev .volume{background:#e8f0fe;color:#1b73e8}.card.expert .volume{background:#fff3e0;color:#e65100}.card.user .volume{background:#e8f5e9;color:#2e7d32}.meta{margin-top:20px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap}.meta-item{background:#fff;border-radius:10px;padding:12px 18px;box-shadow:0 1px 4px rgba(0,0,0,.06);text-align:center}.meta-item .label{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.5px}.meta-item .val{font-size:13px;color:#333;font-weight:600;margin-top:2px}&lt;/style&gt;&lt;style&gt;:root {
+  --color-bg: #faf9f5;
+  --color-panel: #faf9f5;
+  --color-card: #faf9f5;
+  --color-text: #0d0d0d;
+  --color-muted: #676767;
+  --color-muted-2: #8e8e8e;
+  --color-border: #dcd8cf;
+  --color-border-strong: #d1d1d1;
+  --color-accent: #e7e6dc;
+  --color-accent-strong: #dcdacb;
+  --color-accent-soft: rgba(231, 230, 220, 0.5);
+  --color-success: #0e8a6c;
+  --color-warning: #b47209;
+  --color-error: #dc2626;
+  --color-info: #0055d4;
+  --color-db-accent: #FF3621;
+  --font-sans: &quot;Space Grotesk&quot;, &quot;Inter&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}&lt;/style&gt;
+&lt;/head&gt;&lt;body&gt;&lt;div class='container'&gt;&lt;div class='cards'&gt;&lt;div class='card dev'&gt;&lt;div class='icon'&gt;👩‍💻&lt;/div&gt;&lt;h3&gt;Developer Feedback&lt;/h3&gt;&lt;div class='subtitle'&gt;During development&lt;/div&gt;&lt;ul class='features'&gt;&lt;li&gt;Annotate traces in MLflow UI or SDK&lt;/li&gt;&lt;li&gt;Fastest feedback loop&lt;/li&gt;&lt;li&gt;Flag bad outputs immediately&lt;/li&gt;&lt;li&gt;Ideal for debugging &amp; iteration&lt;/li&gt;&lt;/ul&gt;&lt;div class='volume'&gt;Low Volume · High Signal&lt;/div&gt;&lt;/div&gt;&lt;div class='card expert'&gt;&lt;div class='icon'&gt;🧑‍🔬&lt;/div&gt;&lt;h3&gt;Domain Expert Feedback&lt;/h3&gt;&lt;div class='subtitle'&gt;Via the Review App&lt;/div&gt;&lt;ul class='features'&gt;&lt;li&gt;Interactive chat testing (vibe checks)&lt;/li&gt;&lt;li&gt;Structured labeling sessions&lt;/li&gt;&lt;li&gt;Custom label schemas (categorical, text)&lt;/li&gt;&lt;li&gt;Ground truth creation for eval datasets&lt;/li&gt;&lt;/ul&gt;&lt;div class='volume'&gt;Medium Volume · Highest Quality&lt;/div&gt;&lt;/div&gt;&lt;div class='card user'&gt;&lt;div class='icon'&gt;👤&lt;/div&gt;&lt;h3&gt;End-User Feedback&lt;/h3&gt;&lt;div class='subtitle'&gt;In production apps&lt;/div&gt;&lt;ul class='features'&gt;&lt;li&gt;Thumbs up/down, star ratings&lt;/li&gt;&lt;li&gt;Free-form text comments&lt;/li&gt;&lt;li&gt;Attached to traces via trace_id&lt;/li&gt;&lt;li&gt;Reflects real-world satisfaction&lt;/li&gt;&lt;/ul&gt;&lt;div class='volume'&gt;High Volume · Direct Signal&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class='meta'&gt;&lt;div class='meta-item'&gt;&lt;div class='label'&gt;Storage&lt;/div&gt;&lt;div class='val'&gt;Assessments on Traces&lt;/div&gt;&lt;/div&gt;&lt;div class='meta-item'&gt;&lt;div class='label'&gt;Types&lt;/div&gt;&lt;div class='val'&gt;Feedback + Expectation&lt;/div&gt;&lt;/div&gt;&lt;div class='meta-item'&gt;&lt;div class='label'&gt;Granularity&lt;/div&gt;&lt;div class='val'&gt;Trace or Span Level&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+(function() {
+  window.addEventListener('message', function(event) {
+    if (!event.data || event.data.type !== 'capture-to-image') return;
+    var nonce = event.data.nonce || '';
+
+    function reply(payload) {
+      payload.type = 'capture-result';
+      payload.nonce = nonce;
+      window.parent.postMessage(payload, '*');
+    }
+
+    try {
+      /* Strategy 1: grab the largest &lt;canvas&gt; element (Chart.js, etc.) */
+      var canvases = document.querySelectorAll('canvas');
+      var best = null;
+      var bestArea = 0;
+      for (var i = 0; i &lt; canvases.length; i++) {
+        var c = canvases[i];
+        var area = c.width * c.height;
+        if (area &gt; bestArea) { best = c; bestArea = area; }
+      }
+      if (best &amp;&amp; bestArea &gt; 100) {
+        reply({ dataUrl: best.toDataURL('image/png') });
+        return;
+      }
+
+      /* Strategy 2: SVG foreignObject → canvas */
+      var body = document.body;
+      var w = Math.max(body.scrollWidth, body.offsetWidth, 400);
+      var h = Math.max(body.scrollHeight, body.offsetHeight, 200);
+      var dpr = window.devicePixelRatio || 2;
+
+      /* Serialize full document so inline styles are preserved */
+      var clone = document.documentElement.cloneNode(true);
+      /* Remove &lt;script&gt; tags so the serialized markup is clean */
+      var scripts = clone.querySelectorAll('script');
+      for (var s = 0; s &lt; scripts.length; s++) scripts[s].remove();
+
+      var xhtml = new XMLSerializer().serializeToString(clone);
+
+      var svgMarkup =
+        '&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;' + w + '&quot; height=&quot;' + h + '&quot;&gt;' +
+        '&lt;foreignObject width=&quot;100%&quot; height=&quot;100%&quot;&gt;' +
+        xhtml +
+        '&lt;/foreignObject&gt;&lt;/svg&gt;';
+
+      /* Use a data: URL instead of blob: URL to satisfy CSP img-src */
+      var dataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+      var img = new Image();
+
+      img.onload = function() {
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          var ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+          ctx.drawImage(img, 0, 0, w, h);
+          reply({ dataUrl: canvas.toDataURL('image/png') });
+        } catch (err) {
+          reply({ error: 'Canvas draw failed: ' + err.message });
+        }
+      };
+
+      img.onerror = function() {
+        reply({ error: 'SVG image load failed' });
+      };
+
+      img.src = dataUri;
+    } catch (err) {
+      reply({ error: err.message || 'Unknown capture error' });
+    }
+  });
+})();
+&lt;/script&gt;&lt;script&gt;
+(function() {
+  function sendHeight() {
+    var height = document.documentElement.scrollHeight;
+    window.parent.postMessage(
+      { type: 'canvas-resize', height: height },
+      '*'
+    );
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sendHeight);
+  } else {
+    sendHeight();
+  }
+  window.addEventListener('load', sendHeight);
+  // Delayed sends to catch async chart renders (e.g. Chart.js from CDN)
+  setTimeout(sendHeight, 500);
+  setTimeout(sendHeight, 1500);
+  if (window.ResizeObserver) {
+    new ResizeObserver(sendHeight).observe(document.documentElement);
+  }
+})();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;" sandbox="allow-scripts" style="display:block;width:100%;height:492px;border:1px solid #dcd8cf;border-radius:10px;background:#ffffff;"></iframe><figcaption style="margin-top:10px;font-size:13px;line-height:1.5;color:#4b5563;"><div style="font-weight:600;margin-bottom:6px;">Three Sources of Human Feedback</div><div>Developer, domain expert, and end-user feedback each serve distinct roles in the improvement cycle.</div></figcaption></figure><p></p><h4><span style="white-space: pre-wrap;">A. Developer Feedback</span></h4><p><span style="white-space: pre-wrap;">During development, annotate traces directly in the MLflow UI or via the SDK. This is the fastest feedback loop — you see a bad trace, you flag it immediately.</span></p><h4><span style="white-space: pre-wrap;">B. Domain Expert Feedback — The Review App</span></h4><p><span style="white-space: pre-wrap;">The Review App provides two complementary workflows for subject-matter experts:</span></p><p><b><strong style="white-space: pre-wrap;">Interactive testing (Chat UI):</strong></b><span style="white-space: pre-wrap;"> Experts interact with your deployed agent in real time, providing immediate feedback on responses. This is ideal for "vibe check" sessions early in development.</span></p><p><b><strong style="white-space: pre-wrap;">Structured labeling sessions:</strong></b><span style="white-space: pre-wrap;"> Experts systematically review and annotate captured traces. You define exactly what feedback to collect using label schemas:</span></p><pre spellcheck="false"><span style="white-space: pre-wrap;">from mlflow.genai.label_schemas import (
+    create_label_schema, InputCategorical, InputText
+)
+from mlflow.genai.labeling import create_labeling_session
+
+# Define what feedback to collect
+accuracy_schema = create_label_schema(
+    name="response_accuracy",
+    type="feedback",
+    title="Is the response factually accurate?",
+    input=InputCategorical(
+        options=["Accurate", "Partially Accurate", "Inaccurate"]
+    )
+)
+
+ideal_response_schema = create_label_schema(
+    name="expected_response",
+    type="expectation",
+    title="What would be the ideal response?",
+    input=InputText()
+)
+
+# Create a labeling session and assign traces
+labeling_session = create_labeling_session(
+    name="weekly_expert_review",
+    label_schemas=[accuracy_schema.name, ideal_response_schema.name]
+)
+
+# Add traces for review
+labeling_session.add_traces(traces)
+
+# Share the URL with reviewers
+print(f"Review URL: {labeling_session.url}")</span></pre><h4><span style="white-space: pre-wrap;">C. End-User Feedback — Production Signal</span></h4><p><span style="white-space: pre-wrap;">End-user feedback (thumbs up/down, star ratings, free-form text) is the highest-volume signal and directly reflects real-world quality.</span></p><p><b><strong style="white-space: pre-wrap;">The collection flow:</strong></b></p><ol><li value="1"><span style="white-space: pre-wrap;">Your app generates a trace and returns the </span><code spellcheck="false" style="white-space: pre-wrap;"><span>trace_id</span></code><span style="white-space: pre-wrap;"> to the frontend</span></li><li value="2"><span style="white-space: pre-wrap;">The user interacts with a feedback widget (thumbs up/down, rating stars, etc.)</span></li><li value="3"><span style="white-space: pre-wrap;">Your backend calls </span><code spellcheck="false" style="white-space: pre-wrap;"><span>mlflow.log_feedback()</span></code><span style="white-space: pre-wrap;"> to attach the feedback to the trace</span></li></ol><pre spellcheck="false"><span style="white-space: pre-wrap;">import mlflow
+from mlflow.entities import AssessmentSource
+
+# Backend endpoint called by your frontend feedback widget
+def submit_user_feedback(trace_id, feedback_value, user_id, comment=None):
+    mlflow.log_feedback(
+        trace_id=trace_id,
+        name="user_feedback",
+        value=feedback_value,  # True = thumbs up, False = thumbs down
+        source=AssessmentSource(
+            source_type="HUMAN",
+            source_id=user_id
+        ),
+        rationale=comment
+    )</span></pre><p><span style="white-space: pre-wrap;">MLflow supports two integration approaches: using MLflow-generated </span><code spellcheck="false" style="white-space: pre-wrap;"><span>trace_id</span></code><span style="white-space: pre-wrap;"> values directly, or mapping custom client request IDs to trace IDs for systems where you manage your own correlation.</span></p><h2><span style="white-space: pre-wrap;">Building Evaluation Datasets — The Improvement Engine</span></h2><p><span style="white-space: pre-wrap;">Evaluation datasets are the bridge between feedback and improvement. They store curated input-output pairs (with optional ground truth) in Unity Catalog, giving you versioning, lineage tracking, and governance for free.</span></p><h3><span style="white-space: pre-wrap;">Sources of Evaluation Data</span></h3><p></p><figure data-report-export-visualization="true" style="margin:24px 0;"><iframe title="Evaluation Dataset Sources" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;style&gt;html,body{height:auto!important;min-height:auto!important}&lt;/style&gt;&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: https://*.tile.openstreetmap.org; font-src data:; connect-src 'none'; object-src 'none';&quot;&gt;&lt;style&gt;*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f8f9fb;display:flex;justify-content:center;padding:24px}.container{max-width:800px;width:100%}.hub{display:flex;flex-direction:column;align-items:center;gap:16px}.sources{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}.source{background:#fff;border-radius:12px;padding:16px 14px;box-shadow:0 2px 8px rgba(0,0,0,.07);text-align:center;width:170px}.source .icon{font-size:26px;margin-bottom:6px}.source h4{font-size:12px;color:#333;margin-bottom:4px}.source p{font-size:11px;color:#666;line-height:1.3}.arrows{display:flex;gap:40px;font-size:20px;color:#1b73e8}.center-box{background:linear-gradient(135deg,#1b73e8,#0d47a1);border-radius:14px;padding:20px 40px;text-align:center;box-shadow:0 4px 16px rgba(27,115,232,.3)}.center-box h3{color:#fff;font-size:15px;margin-bottom:4px}.center-box p{color:rgba(255,255,255,.8);font-size:12px}.uses{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}.use{background:#fff;border-radius:10px;padding:10px 14px;box-shadow:0 1px 4px rgba(0,0,0,.06);font-size:11px;color:#555;text-align:center;width:170px}.use strong{color:#1b73e8;display:block;margin-bottom:2px;font-size:12px}&lt;/style&gt;&lt;style&gt;:root {
+  --color-bg: #faf9f5;
+  --color-panel: #faf9f5;
+  --color-card: #faf9f5;
+  --color-text: #0d0d0d;
+  --color-muted: #676767;
+  --color-muted-2: #8e8e8e;
+  --color-border: #dcd8cf;
+  --color-border-strong: #d1d1d1;
+  --color-accent: #e7e6dc;
+  --color-accent-strong: #dcdacb;
+  --color-accent-soft: rgba(231, 230, 220, 0.5);
+  --color-success: #0e8a6c;
+  --color-warning: #b47209;
+  --color-error: #dc2626;
+  --color-info: #0055d4;
+  --color-db-accent: #FF3621;
+  --font-sans: &quot;Space Grotesk&quot;, &quot;Inter&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}&lt;/style&gt;
+&lt;/head&gt;&lt;body&gt;&lt;div class='container'&gt;&lt;div class='hub'&gt;&lt;div class='sources'&gt;&lt;div class='source'&gt;&lt;div class='icon'&gt;📡&lt;/div&gt;&lt;h4&gt;Production Traces&lt;/h4&gt;&lt;p&gt;Filter by quality scores, tags, or user feedback&lt;/p&gt;&lt;/div&gt;&lt;div class='source'&gt;&lt;div class='icon'&gt;🏷️&lt;/div&gt;&lt;h4&gt;Expert Labels&lt;/h4&gt;&lt;p&gt;Sync from structured labeling sessions&lt;/p&gt;&lt;/div&gt;&lt;div class='source'&gt;&lt;div class='icon'&gt;🤖&lt;/div&gt;&lt;h4&gt;Synthetic Data&lt;/h4&gt;&lt;p&gt;Auto-generated Q&amp;A from source documents&lt;/p&gt;&lt;/div&gt;&lt;div class='source'&gt;&lt;div class='icon'&gt;💬&lt;/div&gt;&lt;h4&gt;Conversation Sim&lt;/h4&gt;&lt;p&gt;Multi-turn synthetic dialogues&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class='arrows'&gt;↓ ↓ ↓ ↓&lt;/div&gt;&lt;div class='center-box'&gt;&lt;h3&gt;📦 Evaluation Dataset&lt;/h3&gt;&lt;p&gt;Unity Catalog · Versioned · Governed&lt;/p&gt;&lt;/div&gt;&lt;div class='arrows'&gt;↓ ↓ ↓ ↓&lt;/div&gt;&lt;div class='uses'&gt;&lt;div class='use'&gt;&lt;strong&gt;🛡️ Golden Set&lt;/strong&gt;Regression prevention&lt;/div&gt;&lt;div class='use'&gt;&lt;strong&gt;🔧 Problem Areas&lt;/strong&gt;Targeted fixes&lt;/div&gt;&lt;div class='use'&gt;&lt;strong&gt;📊 Representative&lt;/strong&gt;Broad quality check&lt;/div&gt;&lt;div class='use'&gt;&lt;strong&gt;⚡ Edge Cases&lt;/strong&gt;Stress testing&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+(function() {
+  window.addEventListener('message', function(event) {
+    if (!event.data || event.data.type !== 'capture-to-image') return;
+    var nonce = event.data.nonce || '';
+
+    function reply(payload) {
+      payload.type = 'capture-result';
+      payload.nonce = nonce;
+      window.parent.postMessage(payload, '*');
+    }
+
+    try {
+      /* Strategy 1: grab the largest &lt;canvas&gt; element (Chart.js, etc.) */
+      var canvases = document.querySelectorAll('canvas');
+      var best = null;
+      var bestArea = 0;
+      for (var i = 0; i &lt; canvases.length; i++) {
+        var c = canvases[i];
+        var area = c.width * c.height;
+        if (area &gt; bestArea) { best = c; bestArea = area; }
+      }
+      if (best &amp;&amp; bestArea &gt; 100) {
+        reply({ dataUrl: best.toDataURL('image/png') });
+        return;
+      }
+
+      /* Strategy 2: SVG foreignObject → canvas */
+      var body = document.body;
+      var w = Math.max(body.scrollWidth, body.offsetWidth, 400);
+      var h = Math.max(body.scrollHeight, body.offsetHeight, 200);
+      var dpr = window.devicePixelRatio || 2;
+
+      /* Serialize full document so inline styles are preserved */
+      var clone = document.documentElement.cloneNode(true);
+      /* Remove &lt;script&gt; tags so the serialized markup is clean */
+      var scripts = clone.querySelectorAll('script');
+      for (var s = 0; s &lt; scripts.length; s++) scripts[s].remove();
+
+      var xhtml = new XMLSerializer().serializeToString(clone);
+
+      var svgMarkup =
+        '&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;' + w + '&quot; height=&quot;' + h + '&quot;&gt;' +
+        '&lt;foreignObject width=&quot;100%&quot; height=&quot;100%&quot;&gt;' +
+        xhtml +
+        '&lt;/foreignObject&gt;&lt;/svg&gt;';
+
+      /* Use a data: URL instead of blob: URL to satisfy CSP img-src */
+      var dataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+      var img = new Image();
+
+      img.onload = function() {
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          var ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+          ctx.drawImage(img, 0, 0, w, h);
+          reply({ dataUrl: canvas.toDataURL('image/png') });
+        } catch (err) {
+          reply({ error: 'Canvas draw failed: ' + err.message });
+        }
+      };
+
+      img.onerror = function() {
+        reply({ error: 'SVG image load failed' });
+      };
+
+      img.src = dataUri;
+    } catch (err) {
+      reply({ error: err.message || 'Unknown capture error' });
+    }
+  });
+})();
+&lt;/script&gt;&lt;script&gt;
+(function() {
+  function sendHeight() {
+    var height = document.documentElement.scrollHeight;
+    window.parent.postMessage(
+      { type: 'canvas-resize', height: height },
+      '*'
+    );
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sendHeight);
+  } else {
+    sendHeight();
+  }
+  window.addEventListener('load', sendHeight);
+  // Delayed sends to catch async chart renders (e.g. Chart.js from CDN)
+  setTimeout(sendHeight, 500);
+  setTimeout(sendHeight, 1500);
+  if (window.ResizeObserver) {
+    new ResizeObserver(sendHeight).observe(document.documentElement);
+  }
+})();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;" sandbox="allow-scripts" style="display:block;width:100%;height:469px;border:1px solid #dcd8cf;border-radius:10px;background:#ffffff;"></iframe><figcaption style="margin-top:10px;font-size:13px;line-height:1.5;color:#4b5563;"><div style="font-weight:600;margin-bottom:6px;">Evaluation Dataset Sources</div><div>Four complementary sources feed into curated evaluation datasets stored in Unity Catalog.</div></figcaption></figure><p></p><p><b><strong style="white-space: pre-wrap;">From production traces</strong></b><span style="white-space: pre-wrap;"> — Filter high-quality or problematic traces and add them directly:</span></p><pre spellcheck="false"><span style="white-space: pre-wrap;"># Find traces where users gave negative feedback
+traces = mlflow.search_traces(
+    filter_string="attributes.status = 'OK'",
+    max_results=50
+)
+
+# Add to evaluation dataset
+eval_dataset = eval_dataset.merge_records(traces)</span></pre><p><b><strong style="white-space: pre-wrap;">From expert labeling sessions</strong></b><span style="white-space: pre-wrap;"> — Sync structured review results directly:</span></p><pre spellcheck="false"><span style="white-space: pre-wrap;">labeling_session.sync(dataset_name="my_catalog.my_schema.eval_table")</span></pre><p><b><strong style="white-space: pre-wrap;">Synthetic data generation</strong></b><span style="white-space: pre-wrap;"> — Databricks can auto-generate representative evaluation sets from your source documents, creating diverse question-answer pairs that cover your knowledge base.</span></p><p><b><strong style="white-space: pre-wrap;">Conversation simulation</strong></b><span style="white-space: pre-wrap;"> — For multi-turn agents, generate synthetic conversations that test complex interaction patterns, edge cases, and long-context behavior.</span></p><h3><span style="white-space: pre-wrap;">Dataset Strategy</span></h3><table><colgroup><col><col><col></colgroup><tbody><tr><th style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start; background-color: rgb(242, 243, 245);"><p><span style="white-space: pre-wrap;">Dataset Type</span></p></th><th style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start; background-color: rgb(242, 243, 245);"><p><span style="white-space: pre-wrap;">Purpose</span></p></th><th style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start; background-color: rgb(242, 243, 245);"><p><span style="white-space: pre-wrap;">Typical Size</span></p></th></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Golden set</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Regression prevention — must always pass</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">50–200 examples</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Problem area set</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Targeted improvement on known failure modes</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">20–100 examples</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Representative set</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Broad quality measurement</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">200–1000 examples</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Edge case set</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Stress testing unusual inputs</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">50–200 examples</span></p></td></tr></tbody></table><h2><span style="white-space: pre-wrap;">The Complete Feedback Loop — From Production Signal to Improved Performance</span></h2><p><span style="white-space: pre-wrap;">This is the heart of the system: a continuous cycle that converts real-world usage data into measurable improvements.</span></p><p></p><figure data-report-export-visualization="true" style="margin:24px 0;"><iframe title="The Complete Feedback Loop" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;style&gt;html,body{height:auto!important;min-height:auto!important}&lt;/style&gt;&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: https://*.tile.openstreetmap.org; font-src data:; connect-src 'none'; object-src 'none';&quot;&gt;&lt;style&gt;*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f8f9fb;display:flex;justify-content:center;padding:24px}.container{max-width:820px;width:100%}.loop{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}.step{background:#fff;border-radius:12px;padding:16px 12px;box-shadow:0 2px 8px rgba(0,0,0,.07);text-align:center;position:relative}.step .num{width:26px;height:26px;border-radius:50%;background:#1b73e8;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 8px}.step .icon{font-size:24px;margin-bottom:6px}.step h4{font-size:11px;color:#333;margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px}.step p{font-size:10px;color:#666;line-height:1.4}.step.highlight{background:linear-gradient(135deg,#e8f0fe,#fff);border:2px solid #1b73e8}.cycle-arrow{text-align:center;margin-top:8px;font-size:14px;color:#1b73e8;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}.cycle-arrow .line{flex:1;height:2px;background:linear-gradient(90deg,#1b73e8,#42a5f5);border-radius:1px}@media(max-width:600px){.loop{grid-template-columns:repeat(2,1fr)}}&lt;/style&gt;&lt;style&gt;:root {
+  --color-bg: #faf9f5;
+  --color-panel: #faf9f5;
+  --color-card: #faf9f5;
+  --color-text: #0d0d0d;
+  --color-muted: #676767;
+  --color-muted-2: #8e8e8e;
+  --color-border: #dcd8cf;
+  --color-border-strong: #d1d1d1;
+  --color-accent: #e7e6dc;
+  --color-accent-strong: #dcdacb;
+  --color-accent-soft: rgba(231, 230, 220, 0.5);
+  --color-success: #0e8a6c;
+  --color-warning: #b47209;
+  --color-error: #dc2626;
+  --color-info: #0055d4;
+  --color-db-accent: #FF3621;
+  --font-sans: &quot;Space Grotesk&quot;, &quot;Inter&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}&lt;/style&gt;
+&lt;/head&gt;&lt;body&gt;&lt;div class='container'&gt;&lt;div class='loop'&gt;&lt;div class='step'&gt;&lt;div class='num'&gt;1&lt;/div&gt;&lt;div class='icon'&gt;🚀&lt;/div&gt;&lt;h4&gt;Instrument &amp; Deploy&lt;/h4&gt;&lt;p&gt;Add MLflow tracing, deploy via Agent Framework&lt;/p&gt;&lt;/div&gt;&lt;div class='step'&gt;&lt;div class='num'&gt;2&lt;/div&gt;&lt;div class='icon'&gt;📡&lt;/div&gt;&lt;h4&gt;Capture Data&lt;/h4&gt;&lt;p&gt;Traces logged with full execution details&lt;/p&gt;&lt;/div&gt;&lt;div class='step'&gt;&lt;div class='num'&gt;3&lt;/div&gt;&lt;div class='icon'&gt;⚖️&lt;/div&gt;&lt;h4&gt;Online Monitoring&lt;/h4&gt;&lt;p&gt;Automated scorers evaluate sampled traces&lt;/p&gt;&lt;/div&gt;&lt;div class='step'&gt;&lt;div class='num'&gt;4&lt;/div&gt;&lt;div class='icon'&gt;👥&lt;/div&gt;&lt;h4&gt;Collect Feedback&lt;/h4&gt;&lt;p&gt;End-user + expert assessments&lt;/p&gt;&lt;/div&gt;&lt;div class='step'&gt;&lt;div class='num'&gt;5&lt;/div&gt;&lt;div class='icon'&gt;🔎&lt;/div&gt;&lt;h4&gt;Analyze &amp; Curate&lt;/h4&gt;&lt;p&gt;Identify patterns in failures and feedback&lt;/p&gt;&lt;/div&gt;&lt;div class='step highlight'&gt;&lt;div class='num'&gt;6&lt;/div&gt;&lt;div class='icon'&gt;📦&lt;/div&gt;&lt;h4&gt;Build Eval Datasets&lt;/h4&gt;&lt;p&gt;Add problem traces with corrected ground truth&lt;/p&gt;&lt;/div&gt;&lt;div class='step highlight'&gt;&lt;div class='num'&gt;7&lt;/div&gt;&lt;div class='icon'&gt;🔧&lt;/div&gt;&lt;h4&gt;Iterate on App&lt;/h4&gt;&lt;p&gt;Change prompts, models, retrieval, tools&lt;/p&gt;&lt;/div&gt;&lt;div class='step'&gt;&lt;div class='num'&gt;8&lt;/div&gt;&lt;div class='icon'&gt;✅&lt;/div&gt;&lt;h4&gt;Validate &amp; Deploy&lt;/h4&gt;&lt;p&gt;Compare versions, ensure no regressions&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class='cycle-arrow'&gt;&lt;div class='line'&gt;&lt;/div&gt;🔄 Cycle repeats continuously&lt;div class='line'&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+(function() {
+  window.addEventListener('message', function(event) {
+    if (!event.data || event.data.type !== 'capture-to-image') return;
+    var nonce = event.data.nonce || '';
+
+    function reply(payload) {
+      payload.type = 'capture-result';
+      payload.nonce = nonce;
+      window.parent.postMessage(payload, '*');
+    }
+
+    try {
+      /* Strategy 1: grab the largest &lt;canvas&gt; element (Chart.js, etc.) */
+      var canvases = document.querySelectorAll('canvas');
+      var best = null;
+      var bestArea = 0;
+      for (var i = 0; i &lt; canvases.length; i++) {
+        var c = canvases[i];
+        var area = c.width * c.height;
+        if (area &gt; bestArea) { best = c; bestArea = area; }
+      }
+      if (best &amp;&amp; bestArea &gt; 100) {
+        reply({ dataUrl: best.toDataURL('image/png') });
+        return;
+      }
+
+      /* Strategy 2: SVG foreignObject → canvas */
+      var body = document.body;
+      var w = Math.max(body.scrollWidth, body.offsetWidth, 400);
+      var h = Math.max(body.scrollHeight, body.offsetHeight, 200);
+      var dpr = window.devicePixelRatio || 2;
+
+      /* Serialize full document so inline styles are preserved */
+      var clone = document.documentElement.cloneNode(true);
+      /* Remove &lt;script&gt; tags so the serialized markup is clean */
+      var scripts = clone.querySelectorAll('script');
+      for (var s = 0; s &lt; scripts.length; s++) scripts[s].remove();
+
+      var xhtml = new XMLSerializer().serializeToString(clone);
+
+      var svgMarkup =
+        '&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;' + w + '&quot; height=&quot;' + h + '&quot;&gt;' +
+        '&lt;foreignObject width=&quot;100%&quot; height=&quot;100%&quot;&gt;' +
+        xhtml +
+        '&lt;/foreignObject&gt;&lt;/svg&gt;';
+
+      /* Use a data: URL instead of blob: URL to satisfy CSP img-src */
+      var dataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+      var img = new Image();
+
+      img.onload = function() {
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          var ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+          ctx.drawImage(img, 0, 0, w, h);
+          reply({ dataUrl: canvas.toDataURL('image/png') });
+        } catch (err) {
+          reply({ error: 'Canvas draw failed: ' + err.message });
+        }
+      };
+
+      img.onerror = function() {
+        reply({ error: 'SVG image load failed' });
+      };
+
+      img.src = dataUri;
+    } catch (err) {
+      reply({ error: err.message || 'Unknown capture error' });
+    }
+  });
+})();
+&lt;/script&gt;&lt;script&gt;
+(function() {
+  function sendHeight() {
+    var height = document.documentElement.scrollHeight;
+    window.parent.postMessage(
+      { type: 'canvas-resize', height: height },
+      '*'
+    );
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sendHeight);
+  } else {
+    sendHeight();
+  }
+  window.addEventListener('load', sendHeight);
+  // Delayed sends to catch async chart renders (e.g. Chart.js from CDN)
+  setTimeout(sendHeight, 500);
+  setTimeout(sendHeight, 1500);
+  if (window.ResizeObserver) {
+    new ResizeObserver(sendHeight).observe(document.documentElement);
+  }
+})();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;" sandbox="allow-scripts" style="display:block;width:100%;height:457px;border:1px solid #dcd8cf;border-radius:10px;background:#ffffff;"></iframe><figcaption style="margin-top:10px;font-size:13px;line-height:1.5;color:#4b5563;"><div style="font-weight:600;margin-bottom:6px;">The Complete Feedback Loop</div><div>Eight steps from production signal to improved agent performance — a continuous cycle.</div></figcaption></figure><p></p><h3><span style="white-space: pre-wrap;">Step 1: Instrument &amp; Deploy</span></h3><p><span style="white-space: pre-wrap;">Add MLflow tracing to your agent and deploy via Mosaic AI Agent Framework. Every request is now automatically traced with full execution details.</span></p><h3><span style="white-space: pre-wrap;">Step 2: Capture Production Data</span></h3><p><span style="white-space: pre-wrap;">Traces accumulate in your MLflow experiment — inputs, outputs, tool calls, latency, token usage, and any custom metadata. This is your raw data stream.</span></p><h3><span style="white-space: pre-wrap;">Step 3: Online Monitoring</span></h3><p><span style="white-space: pre-wrap;">Automated scorers evaluate a configurable sample of traces in real time. Safety checks run at high sampling rates; informational metrics at lower rates. Anomalies and regressions surface immediately.</span></p><h3><span style="white-space: pre-wrap;">Step 4: Collect Human Feedback</span></h3><p><span style="white-space: pre-wrap;">End users provide thumbs up/down and optional comments through your app's UI. Domain experts conduct periodic review sessions, labeling traces for accuracy and providing corrected ground truth where needed.</span></p><h3><span style="white-space: pre-wrap;">Step 5: Analyze &amp; Curate</span></h3><p><span style="white-space: pre-wrap;">Combine automated scores with human feedback to identify patterns. Which query types get the most thumbs-down? Where do safety flags cluster? Use Genie Code for natural language exploration of your trace data ("Show me all traces from last week where users gave negative feedback and the safety score was below 0.8").</span></p><h3><span style="white-space: pre-wrap;">Step 6: Build &amp; Update Evaluation Datasets</span></h3><p><span style="white-space: pre-wrap;">Add problematic traces — with expert-corrected ground truth — to your evaluation datasets. These become the test cases your next version must pass.</span></p><h3><span style="white-space: pre-wrap;">Step 7: Iterate on the App</span></h3><p><span style="white-space: pre-wrap;">Change prompts, swap models, adjust retrieval strategies, add or modify tools. Run offline evaluation against your curated datasets to measure the impact of each change.</span></p><h3><span style="white-space: pre-wrap;">Step 8: Validate &amp; Deploy</span></h3><p><span style="white-space: pre-wrap;">Compare the new version against the current one using the same evaluation datasets. Ensure no regressions on the golden set. Deploy the improved version — and the cycle repeats.</span></p><h2><span style="white-space: pre-wrap;">Optimizing Cost</span></h2><p><span style="white-space: pre-wrap;">Agent evaluation at scale can be expensive if not managed thoughtfully. Here are the key levers:</span></p><p></p><figure data-report-export-visualization="true" style="margin:24px 0;"><iframe title="Cost Optimization Levers" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;style&gt;html,body{height:auto!important;min-height:auto!important}&lt;/style&gt;&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: https://*.tile.openstreetmap.org; font-src data:; connect-src 'none'; object-src 'none';&quot;&gt;&lt;style&gt;*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f8f9fb;display:flex;justify-content:center;padding:24px}.container{max-width:800px;width:100%}.levers{display:grid;grid-template-columns:1fr 1fr;gap:14px}.lever{background:#fff;border-radius:12px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,.07);border-left:4px solid}.lever.l1{border-color:#4caf50}.lever.l2{border-color:#1b73e8}.lever.l3{border-color:#ff9800}.lever.l4{border-color:#7b1fa2}.lever .icon{font-size:24px;margin-bottom:8px}.lever h4{font-size:13px;color:#333;margin-bottom:6px}.lever p{font-size:12px;color:#555;line-height:1.5}.lever .impact{margin-top:10px;display:flex;align-items:center;gap:6px}.lever .impact-label{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.5px}.lever .impact-bar{flex:1;height:8px;background:#eee;border-radius:4px;overflow:hidden}.lever .impact-fill{height:100%;border-radius:4px}.lever.l1 .impact-fill{background:#4caf50;width:90%}.lever.l2 .impact-fill{background:#1b73e8;width:70%}.lever.l3 .impact-fill{background:#ff9800;width:50%}.lever.l4 .impact-fill{background:#7b1fa2;width:30%}@media(max-width:600px){.levers{grid-template-columns:1fr}}&lt;/style&gt;&lt;style&gt;:root {
+  --color-bg: #faf9f5;
+  --color-panel: #faf9f5;
+  --color-card: #faf9f5;
+  --color-text: #0d0d0d;
+  --color-muted: #676767;
+  --color-muted-2: #8e8e8e;
+  --color-border: #dcd8cf;
+  --color-border-strong: #d1d1d1;
+  --color-accent: #e7e6dc;
+  --color-accent-strong: #dcdacb;
+  --color-accent-soft: rgba(231, 230, 220, 0.5);
+  --color-success: #0e8a6c;
+  --color-warning: #b47209;
+  --color-error: #dc2626;
+  --color-info: #0055d4;
+  --color-db-accent: #FF3621;
+  --font-sans: &quot;Space Grotesk&quot;, &quot;Inter&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}&lt;/style&gt;
+&lt;/head&gt;&lt;body&gt;&lt;div class='container'&gt;&lt;div class='levers'&gt;&lt;div class='lever l1'&gt;&lt;div class='icon'&gt;🎚️&lt;/div&gt;&lt;h4&gt;Sampling Rates&lt;/h4&gt;&lt;p&gt;Reduce monitoring cost by 60–90% by sampling 10–30% of traces for non-critical scorers. Keep safety at 70%+.&lt;/p&gt;&lt;div class='impact'&gt;&lt;span class='impact-label'&gt;Cost Reduction&lt;/span&gt;&lt;div class='impact-bar'&gt;&lt;div class='impact-fill'&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class='lever l2'&gt;&lt;div class='icon'&gt;⚙️&lt;/div&gt;&lt;h4&gt;Scorer Type Selection&lt;/h4&gt;&lt;p&gt;Use free code-based scorers for deterministic checks (format, length, latency). Reserve LLM judges for subjective quality.&lt;/p&gt;&lt;div class='impact'&gt;&lt;span class='impact-label'&gt;Cost Reduction&lt;/span&gt;&lt;div class='impact-bar'&gt;&lt;div class='impact-fill'&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class='lever l3'&gt;&lt;div class='icon'&gt;🧠&lt;/div&gt;&lt;h4&gt;Judge Model Choice&lt;/h4&gt;&lt;p&gt;Use smaller/fine-tuned models for simple checks (safety classification). Reserve large models for nuanced assessment.&lt;/p&gt;&lt;div class='impact'&gt;&lt;span class='impact-label'&gt;Cost Reduction&lt;/span&gt;&lt;div class='impact-bar'&gt;&lt;div class='impact-fill'&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class='lever l4'&gt;&lt;div class='icon'&gt;🔍&lt;/div&gt;&lt;h4&gt;Traffic Filtering&lt;/h4&gt;&lt;p&gt;Exclude health checks, bot traffic, and known-good patterns from monitoring to reduce noise and cost.&lt;/p&gt;&lt;div class='impact'&gt;&lt;span class='impact-label'&gt;Cost Reduction&lt;/span&gt;&lt;div class='impact-bar'&gt;&lt;div class='impact-fill'&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+(function() {
+  window.addEventListener('message', function(event) {
+    if (!event.data || event.data.type !== 'capture-to-image') return;
+    var nonce = event.data.nonce || '';
+
+    function reply(payload) {
+      payload.type = 'capture-result';
+      payload.nonce = nonce;
+      window.parent.postMessage(payload, '*');
+    }
+
+    try {
+      /* Strategy 1: grab the largest &lt;canvas&gt; element (Chart.js, etc.) */
+      var canvases = document.querySelectorAll('canvas');
+      var best = null;
+      var bestArea = 0;
+      for (var i = 0; i &lt; canvases.length; i++) {
+        var c = canvases[i];
+        var area = c.width * c.height;
+        if (area &gt; bestArea) { best = c; bestArea = area; }
+      }
+      if (best &amp;&amp; bestArea &gt; 100) {
+        reply({ dataUrl: best.toDataURL('image/png') });
+        return;
+      }
+
+      /* Strategy 2: SVG foreignObject → canvas */
+      var body = document.body;
+      var w = Math.max(body.scrollWidth, body.offsetWidth, 400);
+      var h = Math.max(body.scrollHeight, body.offsetHeight, 200);
+      var dpr = window.devicePixelRatio || 2;
+
+      /* Serialize full document so inline styles are preserved */
+      var clone = document.documentElement.cloneNode(true);
+      /* Remove &lt;script&gt; tags so the serialized markup is clean */
+      var scripts = clone.querySelectorAll('script');
+      for (var s = 0; s &lt; scripts.length; s++) scripts[s].remove();
+
+      var xhtml = new XMLSerializer().serializeToString(clone);
+
+      var svgMarkup =
+        '&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;' + w + '&quot; height=&quot;' + h + '&quot;&gt;' +
+        '&lt;foreignObject width=&quot;100%&quot; height=&quot;100%&quot;&gt;' +
+        xhtml +
+        '&lt;/foreignObject&gt;&lt;/svg&gt;';
+
+      /* Use a data: URL instead of blob: URL to satisfy CSP img-src */
+      var dataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+      var img = new Image();
+
+      img.onload = function() {
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+          var ctx = canvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+          ctx.drawImage(img, 0, 0, w, h);
+          reply({ dataUrl: canvas.toDataURL('image/png') });
+        } catch (err) {
+          reply({ error: 'Canvas draw failed: ' + err.message });
+        }
+      };
+
+      img.onerror = function() {
+        reply({ error: 'SVG image load failed' });
+      };
+
+      img.src = dataUri;
+    } catch (err) {
+      reply({ error: err.message || 'Unknown capture error' });
+    }
+  });
+})();
+&lt;/script&gt;&lt;script&gt;
+(function() {
+  function sendHeight() {
+    var height = document.documentElement.scrollHeight;
+    window.parent.postMessage(
+      { type: 'canvas-resize', height: height },
+      '*'
+    );
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sendHeight);
+  } else {
+    sendHeight();
+  }
+  window.addEventListener('load', sendHeight);
+  // Delayed sends to catch async chart renders (e.g. Chart.js from CDN)
+  setTimeout(sendHeight, 500);
+  setTimeout(sendHeight, 1500);
+  if (window.ResizeObserver) {
+    new ResizeObserver(sendHeight).observe(document.documentElement);
+  }
+})();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;" sandbox="allow-scripts" style="display:block;width:100%;height:470px;border:1px solid #dcd8cf;border-radius:10px;background:#ffffff;"></iframe><figcaption style="margin-top:10px;font-size:13px;line-height:1.5;color:#4b5563;"><div style="font-weight:600;margin-bottom:6px;">Cost Optimization Levers</div><div>Four key strategies to manage evaluation cost at scale.</div></figcaption></figure><p></p><h3><span style="white-space: pre-wrap;">Sampling Rates</span></h3><p><span style="white-space: pre-wrap;">The single biggest cost lever. A 10% sampling rate (</span><code spellcheck="false" style="white-space: pre-wrap;"><span>sample_rate=0.1</span></code><span style="white-space: pre-wrap;">) reduces monitoring cost by 90% while still providing statistically meaningful signal for high-traffic applications.</span></p><h3><span style="white-space: pre-wrap;">Scorer Selection</span></h3><p><span style="white-space: pre-wrap;">Code-based scorers are </span><b><strong style="white-space: pre-wrap;">free and instant</strong></b><span style="white-space: pre-wrap;"> — use them for everything deterministic (format validation, length checks, keyword presence, latency thresholds). Reserve LLM judges for subjective quality dimensions that genuinely require language understanding.</span></p><h3><span style="white-space: pre-wrap;">Judge Model Choice</span></h3><p><span style="white-space: pre-wrap;">The default Databricks-hosted judge model is optimized for evaluation tasks. For cost-sensitive deployments, consider using smaller or fine-tuned models for simpler judgments (e.g., safety classification) while reserving the default model for nuanced assessments (e.g., completeness, correctness).</span></p><h3><span style="white-space: pre-wrap;">Token Usage Tracking</span></h3><p><span style="white-space: pre-wrap;">MLflow traces automatically capture token usage per model call. Aggregate this data to identify the most expensive operations in your agent and optimize accordingly — shorter prompts, fewer retrieval chunks, or more efficient tool use.</span></p><h3><span style="white-space: pre-wrap;">Practical Cost Framework</span></h3><table><colgroup><col><col><col></colgroup><tbody><tr><th style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start; background-color: rgb(242, 243, 245);"><p><span style="white-space: pre-wrap;">Strategy</span></p></th><th style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start; background-color: rgb(242, 243, 245);"><p><span style="white-space: pre-wrap;">Cost Impact</span></p></th><th style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start; background-color: rgb(242, 243, 245);"><p><span style="white-space: pre-wrap;">Quality Impact</span></p></th></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Use code scorers for deterministic checks</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Eliminate LLM cost for those checks</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Equal or better (deterministic)</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Sample safety at 70%, other judges at 10–30%</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">~60–80% cost reduction</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Minimal — safety stays high-coverage</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Use smaller judge models for simple checks</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">~50% per-evaluation cost reduction</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Slight decrease for nuanced tasks</span></p></td></tr><tr><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">Filter monitoring to exclude health checks / bots</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">~10–30% cost reduction</span></p></td><td style="border: 1px solid black; width: 75px; vertical-align: top; text-align: start;"><p><span style="white-space: pre-wrap;">No impact (noise removal)</span></p></td></tr></tbody></table><h2><span style="white-space: pre-wrap;">Advanced Features</span></h2><h3><span style="white-space: pre-wrap;">Conversation Simulation</span></h3><p><span style="white-space: pre-wrap;">Generate synthetic multi-turn conversations to test your agent before real users interact with it. Define user personas, conversation goals, and complexity levels to create diverse test scenarios.</span></p><h3><span style="white-space: pre-wrap;">Custom Judge Alignment</span></h3><p><span style="white-space: pre-wrap;">Align your custom LLM judges with human feedback to improve their accuracy over time. By comparing judge outputs against expert labels, you can iteratively refine judge prompts to better match human judgment — creating a virtuous cycle where human feedback improves both the agent and the evaluation system itself.</span></p><h3><span style="white-space: pre-wrap;">Prompt Registry &amp; Versioning</span></h3><p><span style="white-space: pre-wrap;">Centrally manage prompt versions through Unity Catalog's Prompt Registry. Track which prompt version produced which results, run A/B tests between versions, and roll back instantly if quality degrades.</span></p><h3><span style="white-space: pre-wrap;">Unity Catalog Governance</span></h3><p><span style="white-space: pre-wrap;">All AI assets — prompts, apps, traces, evaluation datasets, and model endpoints — live under unified governance. Access controls, audit logs, and lineage tracking apply consistently across the entire evaluation lifecycle.</span></p><h3><span style="white-space: pre-wrap;">Genie Code Integration</span></h3><p><span style="white-space: pre-wrap;">Use natural language to explore your trace data, review scores, inspect datasets, and debug errors. Ask questions like "What percentage of traces from the last 24 hours failed the safety check?" and get instant SQL-backed answers.</span></p><h2><span style="white-space: pre-wrap;">Summary &amp; Recommendations</span></h2><p><span style="white-space: pre-wrap;">Agent evaluation on Databricks with MLflow 3.0+ is not a one-time activity — it is a continuous operational discipline. The platform provides every component needed to build a robust evaluation loop:</span></p><p><b><strong style="white-space: pre-wrap;">Start here:</strong></b><span style="white-space: pre-wrap;">
+1. Add </span><code spellcheck="false" style="white-space: pre-wrap;"><span>@mlflow.trace</span></code><span style="white-space: pre-wrap;"> to your agent and deploy with Agent Framework
+2. Enable Safety and RelevanceToQuery scorers in production monitoring
+3. Add a thumbs up/down widget to your app's UI and log feedback via </span><code spellcheck="false" style="white-space: pre-wrap;"><span>mlflow.log_feedback()</span></code></p><p><b><strong style="white-space: pre-wrap;">Build momentum:</strong></b><span style="white-space: pre-wrap;">
+4. Create a golden evaluation dataset with 50–100 curated examples
+5. Set up weekly expert labeling sessions for problematic traces
+6. Add offline evaluation to your CI/CD pipeline as a quality gate</span></p><p><b><strong style="white-space: pre-wrap;">Scale up:</strong></b><span style="white-space: pre-wrap;">
+7. Expand to custom Guidelines judges for domain-specific rules
+8. Tune sampling rates based on traffic volume and cost budget
+9. Use conversation simulation for multi-turn agent testing
+10. Align custom judges with expert feedback for maximum accuracy</span></p><p><span style="white-space: pre-wrap;">The organizations that get the most value from GenAI agents are the ones that treat evaluation as a first-class concern — not an afterthought. MLflow 3 makes this operationally feasible by unifying every piece of the puzzle into a single, coherent platform.</span></p><h2><span style="white-space: pre-wrap;">Key Documentation Links</span></h2><ul><li value="1"><a href="https://docs.databricks.com/aws/en/mlflow3/genai"><span style="white-space: pre-wrap;">MLflow 3 for GenAI</span></a></li><li value="2"><a href="https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor"><span style="white-space: pre-wrap;">Evaluate and Monitor</span></a></li><li value="3"><a href="https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/production-monitoring"><span style="white-space: pre-wrap;">Production Monitoring</span></a></li><li value="4"><a href="https://docs.databricks.com/aws/en/mlflow3/genai/human-feedback"><span style="white-space: pre-wrap;">Human Feedback</span></a></li><li value="5"><a href="https://docs.databricks.com/aws/en/mlflow3/genai/tracing/collect-user-feedback"><span style="white-space: pre-wrap;">Collect User Feedback</span></a></li><li value="6"><a href="https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/concepts/scorers"><span style="white-space: pre-wrap;">Scorers &amp; LLM Judges</span></a></li><li value="7"><a href="https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/build-eval-dataset"><span style="white-space: pre-wrap;">Evaluation Datasets</span></a></li><li value="8"><a href="https://docs.databricks.com/aws/en/mlflow3/genai/eval-monitor/concepts/eval-harness"><span style="white-space: pre-wrap;">Development Evaluation</span></a></li><li value="9"><a href="https://docs.databricks.com/aws/en/mlflow3/genai/tracing/prod-tracing"><span style="white-space: pre-wrap;">Production Tracing</span></a></li><li value="10"><a href="https://www.databricks.com/blog/what-is-agent-evaluation"><span style="white-space: pre-wrap;">Blog: What is Agent Evaluation</span></a></li><li value="11"><a href="https://www.databricks.com/blog/mlflow-30-unified-ai-experimentation-observability-and-governance"><span style="white-space: pre-wrap;">Blog: MLflow 3.0</span></a></li></ul>
+    </article>
+  </main>
+  
+  <script>
+(function() {
+  var root = document.documentElement;
+  if (!root) {
+    return;
+  }
+
+  function applyTheme(theme) {
+    root.setAttribute('data-report-theme', theme);
+    Array.prototype.slice.call(document.querySelectorAll('[data-report-theme-toggle]'))
+      .forEach(function(button) {
+        var isActive = button.getAttribute('data-report-theme-toggle') === theme;
+        button.setAttribute('aria-pressed', String(isActive));
+        button.setAttribute('data-active', String(isActive));
+      });
+  }
+
+  Array.prototype.slice.call(document.querySelectorAll('[data-report-theme-toggle]'))
+    .forEach(function(button) {
+      button.addEventListener('click', function() {
+        var theme = button.getAttribute('data-report-theme-toggle');
+        if (theme === 'light' || theme === 'dark') {
+          applyTheme(theme);
+        }
+      });
+    });
+
+  applyTheme(root.getAttribute('data-report-theme') || "light");
+})();
+  </script>
+</body>
+</html><script>(function(){function fix(a){  if(!a.getAttribute('target'))a.setAttribute('target','_blank');  var rel=a.getAttribute('rel')||'';  if(rel.indexOf('noopener')<0)a.setAttribute('rel',(rel+' noopener noreferrer').trim());}document.querySelectorAll('a[href]').forEach(fix);new MutationObserver(function(ms){  ms.forEach(function(m){m.addedNodes.forEach(function(n){    if(n.nodeType!==1)return;    if(n.tagName==='A'&&n.hasAttribute('href'))fix(n);    if(n.querySelectorAll)n.querySelectorAll('a[href]').forEach(fix);  });});}).observe(document.documentElement,{subtree:true,childList:true});})();</script>
